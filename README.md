@@ -14,7 +14,7 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
   3. Holy, holy, holy (unlocked by beating Do re mi)
 
   The other nine songs are still in the game, just hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
-- **Souls:** pale motes run along the middle of each note. The share you gather sets your stars:
+- **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls
   - ★★★ for 85% of the souls with no deaths
@@ -32,7 +32,7 @@ Every song is public domain or traditional. The melodies of the songs added most
 
 ## Look
 
-Pixel art. The cave, meteor, bonfires and souls are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles, Extinguished and Bonfire Lit. The meteor is a small rock wrapped in fire drawn fresh every frame from a heat field, so it flickers and its tail streams and waves behind it; it lights the cave around it. The app icon is the same meteor. Both come from Google Fonts.
+Pixel art. The cave, meteor, bonfires and souls are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles, Extinguished and Bonfire Lit; both come from Google Fonts. The meteor is a small rock wrapped in fire drawn fresh every frame from a heat field, so it flickers and its tail streams and waves behind it; it lights the cave around it. The app icon is the same meteor.
 
 ## Run it
 

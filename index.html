@@ -556,6 +556,7 @@ function closingAt(time) {
 
 /* ---------- game state ---------- */
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
+const SOUL_REACH = 0.45; // a soul is gathered within this share of the wall distance from the note
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
 const BREATH_REFILL = 12;  // …and refills from empty in this long
@@ -947,7 +948,7 @@ function step(dt) {
     const y = yOf(hm) + (hm < b[0] ? 1 : -1) * halfH();
     for (let k = 0; k < 2; k++) parts.push({ x: heliX() + (Math.random() - 0.3) * 8 * P, y, vx: -pps() * 0.5 - Math.random() * 120, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, c: Math.random() < 0.5 ? '#ffd27a' : '#e0702a', s: 3 });
   } else contact = 0;
-  if (!hovering) for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * 0.65) {
+  if (!hovering) for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * SOUL_REACH) {
     g.got = true; g.fx = clock;
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28; parts.push({ x: heliX(), y: yOf(g.n.midi), vx: Math.cos(a) * 90 - pps() * 0.3, vy: Math.sin(a) * 90, life: 0.4, max: 0.4, c: '#eefaff', s: 2 }); }
   }
