@@ -594,7 +594,8 @@ async function play(li) {
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
   stat(L.song).attempts++; persist();
-  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 0; breathLock = false; safeUntil = 0; lit = 0; // the breath meter starts empty
+  // you start mid-cave and find the first note yourself
+  t = 0; hm = (lo + hi) / 2; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 0; breathLock = false; safeUntil = 0; lit = 0; // the breath meter starts empty
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
@@ -645,7 +646,8 @@ function respawn() {
     return;
   }
   const cp = respawnAt;
-  t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start; breath = 0; breathLock = false; // you wake with no breath
+  // wake mid-cave, not on the note
+  t = Math.max(0, cp.start - RESPAWN); hm = (lo + hi) / 2; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start; breath = 0; breathLock = false; // you wake with no breath
   for (const g of gems) if (g.t >= t) g.got = false;
   trail = []; mode = 'play'; last = performance.now();
   $('banner').classList.remove('show', 'died');
