@@ -435,7 +435,10 @@ const micCard = (title, body) => showCard(title, `${body}<p>${TOUCH_HINT}</p>`, 
 ]);
 async function startMic(li = 0) {
   micLevel = li;
-  if (analyser || native) return true;
+  if (native) return true;
+  // reuse the open mic unless the phone has dropped it (a headset connecting or disconnecting ends the track)
+  if (analyser && micStream && micStream.getAudioTracks().some(tr => tr.readyState === 'live')) return true;
+  if (analyser) releaseMic();
   if (nativeMic) {
     const err = await new Promise(r => { window.__micReady = r; nativeMic.postMessage('start'); });
     if (!err) { native = { hz: 0, rms: 0, seq: 0, used: 0 }; return true; }
@@ -453,6 +456,14 @@ async function startMic(li = 0) {
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
     src.connect(analyser);
+    // Safari on iPhone only runs audio nodes that lead to the speakers; an analyser left hanging reads
+    // silence there. Route it on through a muted gain so it keeps getting the mic.
+    const sink = audio.createGain();
+    sink.gain.value = 0;
+    analyser.connect(sink); sink.connect(audio.destination);
+    micStream.getAudioTracks().forEach(tr => tr.addEventListener('ended', releaseMic));
+    // opening the mic switches the phone's audio over to recording, which can pause the audio engine
+    if (audio.state !== 'running') audio.resume().catch(() => {});
     buf = new Float32Array(analyser.fftSize);
     yinD = new Float32Array(analyser.fftSize);
     yinC = new Float32Array(analyser.fftSize);
@@ -603,9 +614,20 @@ function toast(msg) {
 }
 function useRoot(m) { $('root').value = m; $('root').dispatchEvent(new Event('input')); }
 
+// Phones pause the audio engine on their own (a headset switching, a call, the mic opening). While a level
+// runs, start it again straight away; any tap also restarts it, since iPhones sometimes insist on one.
+function watchAudio() {
+  if (audio._watched) return;
+  audio._watched = true;
+  audio.addEventListener('statechange', () => {
+    if (audio.state !== 'running' && audio.state !== 'closed' && (mode === 'play' || mode === 'crash')) audio.resume().catch(() => {});
+  });
+  addEventListener('pointerdown', () => { if (audio.state !== 'running' && audio.state !== 'closed') audio.resume().catch(() => {}); }, true);
+}
 async function play(li) {
   // Unlock audio inside the tap itself: iOS WebKit ignores resume() once we've awaited the microphone.
   audio = audio || new AudioContext();
+  watchAudio();
   const unlocking = audio.state !== 'running' ? audio.resume() : null;
   if ($('input').value === 'mic' && !(await startMic(li))) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
