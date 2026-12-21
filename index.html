@@ -153,12 +153,13 @@ h1 b{color:var(--note);font-weight:400}
         <label class="ctl">Reference tone
           <select id="ref"><option value="on" selected>At the start and after each death</option><option value="off">Off</option></select>
         </label>
-        <span class="sep"></span>
+        <span class="hidden"><!-- choir is turned off for now; the controls stay so the code still finds them -->
         <label class="ctl">Choir
           <select id="choir"><option value="off">Off</option><option value="guide">Guide notes</option><option value="sing">Sing along</option></select>
         </label>
         <label class="ctl">Volume <input id="choirVol" type="range" min="0" max="100" step="5" value="70"></label>
         <label class="ctl"><input id="duck" type="checkbox"> Fade when I'm in the gap</label>
+        </span>
         <span class="sep"></span>
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
@@ -335,7 +336,7 @@ const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace
 let moved = false;
 for (const k of Object.keys(store.progress)) if (/^\d+$/.test(k)) { if (OLD_ORDER[k] && !store.progress[OLD_ORDER[k]]) store.progress[OLD_ORDER[k]] = store.progress[k]; delete store.progress[k]; moved = true; }
 store.settings = store.settings || {};
-const SET = ['root','input','octFold','ref','choir','choirVol','duck','unlockAll'];
+const SET = ['root','input','octFold','ref','unlockAll']; // choir settings are off for now and not restored
 const persist = () => { try { localStorage.setItem('pitchheli', JSON.stringify(store)); } catch {} };
 if (moved) persist();
 SET.forEach(id => {

@@ -26,7 +26,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
 - **Death count:** each level card shows its deaths and attempts. The end card shows them too, along with how many times you've cleared the song.
 - **Timing:** with the microphone, the game judges you about 0.1 s behind the music, and draws the cave the same way. A voice, and the pitch detection listening to it, always arrive a moment after the beat. Where one note leads into the next, the walls of both notes stay open for a moment.
 - **Your voice:** sets the song's starting note. The meteor follows the pitch you really sing, so singing high takes you up to the ceiling. A cyan dot shows where your voice is steering, and an arrow appears if your pitch is above or below the screen. If you keep singing well above or below the song, the game suggests a voice setting that fits, and after a death it offers to restart the song in your range. **Any octave counts** (in Settings, off by default) moves your pitch into the octave of each note instead.
-- **Choir:** can play guide notes or sing along, as in Pitch Lane. Wear headphones so the mic only hears you.
+- **Choir:** turned off for now. The choir code from Pitch Lane (guide notes, sing along) is still in the game, but its settings are hidden and it never plays, even if you had it on before.
 - **Touch / mouse input** (in Settings): steer with a finger or the pointer instead of your voice.
 
 Every song is public domain or traditional. The melodies of the songs added most recently were checked against the scores in their Wikipedia articles.
