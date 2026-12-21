@@ -192,9 +192,9 @@ const noteName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
    All public domain or traditional. '_' = the previous syllable carried onto another note. */
 const R = null;
 const SONGS = {
-  scale: [ // the major scale up and down, sung in solfège
-    [0,1,'Do'],[2,1,'re'],[4,1,'mi'],[5,1,'fa'],[7,1,'sol'],[9,1,'la'],[11,1,'ti'],[12,2,'do!',1],
-    [11,1,'Ti'],[9,1,'la'],[7,1,'sol'],[5,1,'fa'],[4,1,'mi'],[2,1,'re'],[0,2,'do!',1],
+  scale: [ // the major scale down from the top and back up, sung in solfège
+    [12,1,'Do'],[11,1,'ti'],[9,1,'la'],[7,1,'sol'],[5,1,'fa'],[4,1,'mi'],[2,1,'re'],[0,2,'do!',1],
+    [2,1,'Re'],[4,1,'mi'],[5,1,'fa'],[7,1,'sol'],[9,1,'la'],[11,1,'ti'],[12,2,'do!',1],
   ],
   moses: [ // "Go Down Moses", African-American spiritual (published 1872)
     [-5,1,'When'],[3,1,'Is-'],[3,1,'rael'],[2,1,'was'],[2,1,'in'],[3,1,'E-'],[3,1,'gypt'],[0,2,'land,',1],

@@ -10,7 +10,7 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 - **Levels:** for now only three levels are shown. The first two start unlocked, and beating a level unlocks the next:
   1. Auld lang syne
-  2. Do re mi (the major scale, sung in solfège)
+  2. Do re mi (the major scale, sung in solfège: down from the top do, then back up)
   3. Holy, holy, holy (unlocked by beating Do re mi)
 
   The other nine songs are still in the game, just hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
