@@ -110,6 +110,20 @@ h1 b{color:var(--note);font-weight:400}
 #hint b{color:var(--hit)}
 #hint.show{opacity:1}
 
+/* opening screen: pick your range */
+#range{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;background:rgba(11,8,12,.8);
+  padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#range .box{text-align:center;max-width:620px;width:100%}
+#range h1{margin:0 0 22px;font-size:88px}
+#range h2{margin:0 0 14px;font-family:var(--gothic);font-weight:400;font-size:36px;line-height:1;color:var(--ink);text-shadow:3px 3px 0 #000}
+#range .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rng{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:68px;padding:10px 12px;background:rgba(23,17,22,.94)}
+.rng b{font-weight:700;font-size:17px}
+.rng span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.rng:hover{border-color:var(--note)}
+.rng.on{border-color:var(--note);color:var(--hit)}
+@media(max-width:600px){#range h1{font-size:64px}#range .opts{grid-template-columns:repeat(2,1fr)}}
+@media(max-height:500px){#range h1{font-size:52px;margin-bottom:10px}#range h2{font-size:28px;margin-bottom:8px}.rng{min-height:52px;padding:6px 10px}}
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
 @media(max-width:600px){h1{font-size:40px}.hstat{padding:5px 8px;gap:5px}.meter{width:46px}#lvlName{font-size:15px}#card{padding:18px}}
 @media(max-height:500px){#card{padding:14px 18px;max-width:min(640px,100%)}#card .stars{font-size:34px}}
@@ -166,6 +180,14 @@ h1 b{color:var(--note);font-weight:400}
       </div>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
       <ol id="levels"></ol>
+    </div>
+  </div>
+
+  <div id="range" role="dialog" aria-labelledby="rangeTitle">
+    <div class="box">
+      <h1><b>Meteor</b></h1>
+      <h2 id="rangeTitle">Your Range</h2>
+      <div class="opts" id="rangeOpts"></div>
     </div>
   </div>
 
@@ -594,7 +616,7 @@ async function play(li) {
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
-  $('menu').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
+  $('menu').classList.add('hidden'); $('range').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
   mode = 'play'; last = performance.now();
   hud(); keepAwake(true);
@@ -1395,6 +1417,24 @@ cv.addEventListener('pointercancel', () => { pressed = false; mouseMidi = null; 
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseMidi = null; });
 
 renderLevels();
+
+/* ---------- opening screen: pick your range (every time the game opens) ---------- */
+// Each choice sets the starting note; the notes shown are the lowest and highest you'd sing in the songs on show.
+const RANGES = [[36, 'Deep bass'], [43, 'Bass'], [48, 'Baritone'], [52, 'Tenor'], [55, 'Alto'], [60, 'Soprano']];
+function showRange() {
+  const offs = LEVELS.flatMap(L => SONGS[L.song].map(x => x[0]).filter(x => x != null));
+  const low = Math.min(...offs), high = Math.max(...offs), cur = +$('root').value;
+  $('rangeOpts').innerHTML = RANGES.map(([m, name]) =>
+    `<button type="button" class="rng${m === cur ? ' on' : ''}" data-m="${m}"><b>${name}</b><span>${noteName(m + low)} – ${noteName(m + high)}</span></button>`).join('');
+  $('menu').classList.add('hidden'); $('range').classList.remove('hidden');
+  ($('rangeOpts').querySelector('.on') || $('rangeOpts').querySelector('button')).focus({ preventScroll: true });
+}
+$('rangeOpts').addEventListener('click', e => {
+  const b = e.target.closest('.rng'); if (!b) return;
+  useRoot(+b.dataset.m);
+  $('range').classList.add('hidden'); $('menu').classList.remove('hidden');
+});
+showRange();
 // ?debug exposes the game state for automated testing
 if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing

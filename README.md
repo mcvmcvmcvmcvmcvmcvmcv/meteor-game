@@ -10,6 +10,7 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 The game itself explains nothing: the menu is just the title, the levels and Settings, and dying only says **Extinguished**. This section is the only place the rules are written down.
 
+- **Your range:** the game opens on a screen where you pick your range: deep bass, bass, baritone, tenor, alto or soprano. Each shows the lowest and highest note you'd sing in the songs on show (baritone is C3–D4 for Auld lang syne). Your last pick is highlighted, and **Your voice** in the menu still fine-tunes it a semitone at a time.
 - **Levels:** for now only two levels are shown, and both start unlocked:
   1. Auld lang syne
   2. Auld lang syne 4x (the same song sung four times through with no break, so about four times as long)
