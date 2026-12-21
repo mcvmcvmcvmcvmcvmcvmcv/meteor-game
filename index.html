@@ -124,8 +124,13 @@ h1 b{color:var(--note);font-weight:400}
 .rng span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
 .rng:hover{border-color:var(--note)}
 .rng.on{border-color:var(--note);color:var(--hit)}
-.maker{display:block;margin:0 auto;padding-top:28px}.maker img{display:block;height:22px;width:auto;margin:0 auto}
-#menu .maker{padding-top:40px}
+/* splash: the studio logo fades in once on load; Esc or a tap skips it */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000;transition:opacity .6s}
+#splash img{width:min(64vw,440px);height:auto;opacity:0;transition:opacity 1.1s}
+#splash.in img{opacity:1}
+#splash.out{opacity:0;pointer-events:none}
+#splash.skip{transition-duration:.2s}
+@media(prefers-reduced-motion:reduce){#splash,#splash img{transition:none}}
 @media(max-width:600px){#range h1{font-size:64px}#range .opts{grid-template-columns:repeat(2,1fr)}}
 @media(max-height:500px){#range h1{font-size:52px;margin-bottom:10px}#range h2{font-size:28px;margin-bottom:8px}.rng{min-height:52px;padding:6px 10px}}
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
@@ -186,7 +191,6 @@ h1 b{color:var(--note);font-weight:400}
       </div>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
       <ol id="levels"></ol>
-      <span class="maker"><img src="cayambe-labs.svg" alt="Cayambe Labs"></span>
     </div>
   </div>
 
@@ -195,13 +199,13 @@ h1 b{color:var(--note);font-weight:400}
       <h1><b>Meteor</b></h1>
       <h2 id="rangeTitle">Your Range</h2>
       <div class="opts" id="rangeOpts"></div>
-      <span class="maker"><img src="cayambe-labs.svg" alt="Cayambe Labs"></span>
     </div>
   </div>
 
   <div id="overlay" class="hidden"><div id="card"></div></div>
 </main>
 <div id="safe"></div>
+<div id="splash" role="img" aria-label="Cayambe Labs"><img src="cayambe-labs.svg" alt=""></div>
 
 <script>
 {
@@ -1532,6 +1536,27 @@ $('rangeOpts').addEventListener('click', e => {
   $('range').classList.add('hidden'); $('menu').classList.remove('hidden');
 });
 showRange();
+
+/* ---------- splash: the studio logo once per page load ---------- */
+(function splash() {
+  const s = $('splash'), img = s.querySelector('img'), main = document.querySelector('main');
+  let done = false;
+  main.inert = true;   // nothing behind it takes a key or a tap while it shows
+  const end = skip => {
+    if (done) return; done = true;
+    removeEventListener('keydown', onKey, true);
+    if (skip) s.classList.add('skip');
+    s.classList.add('out');
+    main.inert = false;
+    ($('rangeOpts').querySelector('.on') || $('rangeOpts').querySelector('button'))?.focus({ preventScroll: true });
+    setTimeout(() => s.remove(), skip ? 250 : 700);
+  };
+  const onKey = e => { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(true); } };
+  addEventListener('keydown', onKey, true);
+  s.addEventListener('pointerdown', () => end(true));
+  const start = () => { if (done) return; s.classList.add('in'); setTimeout(() => end(false), 2600); };
+  (img.decode ? img.decode() : Promise.resolve()).then(start, start);
+})();
 // ?debug exposes the game state for automated testing
 if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
