@@ -152,6 +152,10 @@ const noteName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
    All public domain or traditional. '_' = the previous syllable carried onto another note. */
 const R = null;
 const SONGS = {
+  scale: [ // the major scale up and down, sung in solfège
+    [0,1,'Do'],[2,1,'re'],[4,1,'mi'],[5,1,'fa'],[7,1,'sol'],[9,1,'la'],[11,1,'ti'],[12,2,'do!',1],
+    [11,1,'Ti'],[9,1,'la'],[7,1,'sol'],[5,1,'fa'],[4,1,'mi'],[2,1,'re'],[0,2,'do!',1],
+  ],
   hot: [ // traditional English street cry
     [4,1,'Hot'],[2,1,'cross'],[0,2,'buns!',1],
     [4,1,'Hot'],[2,1,'cross'],[0,2,'buns!',1],
@@ -242,6 +246,7 @@ const SONGS = {
 
 /* ---------- levels, easiest first: faster tempo, narrower cave, harder-wearing walls ---------- */
 const LEVELS = [
+  { song: 'scale',    name: 'Major scale',               tempo: 66,  tol: 150, drain: 0.75 },
   { song: 'hot',      name: 'Hot cross buns',            tempo: 72,  tol: 150, drain: 0.8 },
   { song: 'mary',     name: 'Mary had a little lamb',    tempo: 84,  tol: 140, drain: 0.85 },
   { song: 'ode',      name: 'Ode to joy',                tempo: 88,  tol: 130, drain: 0.9 },
@@ -265,9 +270,14 @@ $('root').value = 48;
 /* ---------- settings and progress (remembered) ---------- */
 const store = (() => { try { return JSON.parse(localStorage.getItem('pitchheli') || '{}'); } catch { return {}; } })();
 store.progress = store.progress || {};
+// Progress used to be keyed by level number; it's keyed by song now, so new levels don't shift stars.
+const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace','auld','holy','rover'];
+let moved = false;
+for (const k of Object.keys(store.progress)) if (/^\d+$/.test(k)) { if (OLD_ORDER[k] && !store.progress[OLD_ORDER[k]]) store.progress[OLD_ORDER[k]] = store.progress[k]; delete store.progress[k]; moved = true; }
 store.settings = store.settings || {};
 const SET = ['root','input','oct','ref','choir','choirVol','duck','unlockAll'];
 const persist = () => { try { localStorage.setItem('pitchheli', JSON.stringify(store)); } catch {} };
+if (moved) persist();
 SET.forEach(id => {
   const e = $(id);
   if (id in store.settings) e.type === 'checkbox' ? e.checked = store.settings[id] : e.value = store.settings[id];
@@ -283,11 +293,11 @@ $('resetProg').addEventListener('click', () => {
     { label: 'Cancel', fn: hideCard },
   ]);
 });
-const unlocked = i => i === 0 || $('unlockAll').checked || !!store.progress[i - 1];
+const unlocked = i => i === 0 || $('unlockAll').checked || !!store.progress[LEVELS[i - 1].song] || !!store.progress[LEVELS[i].song];
 const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map((L, i) => {
-    const p = store.progress[i], open = unlocked(i), d = difficulty(i);
+    const p = store.progress[L.song], open = unlocked(i), d = difficulty(i);
     return `<li><button class="lvl${p ? ' done' : ''}" type="button" data-i="${i}"${open ? '' : ' disabled'}>
       <span class="num">${i + 1}</span><span class="nm">${L.name}</span>
       <span class="meta"><span title="Difficulty">${'●'.repeat(d)}${'○'.repeat(5 - d)}</span>
@@ -511,8 +521,8 @@ function finish() {
   mode = 'done'; stopTone(); dropSinger(); keepAwake(false);
   const got = gems.filter(g => g.got).length, pct = Math.round(100 * got / gems.length);
   const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 && crashes === 0 ? 1 : 0);
-  const prev = store.progress[curLvl], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
-  if (best) { store.progress[curLvl] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
+  const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
+  if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
   const title = stars === 3 ? 'Flawless flight!' : stars === 2 ? 'Smooth flying.' : 'You made it through!';
   const next = curLvl + 1 < LEVELS.length ? curLvl + 1 : null;
   const tip = stars < 2 ? 'Hold each note steady in the middle of the gap to collect more gems.'
@@ -650,7 +660,7 @@ const VOWEL_WORDS = { god: 'ah', to: 'oo', sons: 'uh', the: 'uh', of: 'uh', a: '
   my: 'ah', ey: 'ee', key: 'ee', im: 'ah', turn: 'uh', great: 'eh', play: 'eh', wild: 'ah', nay: 'eh',
   should: 'oo', quain: 'eh', be: 'ee', mind: 'ah', syne: 'ah', well: 'ee', cup: 'uh', o: 'uh', kind: 'ah',
   buns: 'uh', one: 'uh', ny: 'ee', ry: 'ee', joy: 'oh', ful: 'uh', glo: 'oh', love: 'uh', hearts: 'ah', flowers: 'ah', pening: 'ee',
-  sun: 'uh', bove: 'uh', you: 'oo', are: 'ah', er: 'uh', john: 'ah', morn: 'oh', bells: 'eh', ding: 'ee', dang: 'ah', dong: 'oh',
+  do: 'oh', re: 'eh', mi: 'ee', fa: 'ah', sol: 'oh', la: 'ah', ti: 'ee', sun: 'uh', bove: 'uh', you: 'oo', are: 'ah', er: 'uh', john: 'ah', morn: 'oh', bells: 'eh', ding: 'ee', dang: 'ah', dong: 'oh',
   gle: 'uh', way: 'eh', what: 'uh', fun: 'uh', ride: 'ah', horse: 'oh', pen: 'eh', sleigh: 'eh', hey: 'eh', boat: 'oh', gent: 'eh',
   ly: 'ee', down: 'ah', stream: 'ee', mer: 'eh', ri: 'ee', life: 'ah', dream: 'ee', twin: 'ee', kle: 'uh', star: 'ah', how: 'ah',
   won: 'uh', der: 'uh', up: 'uh', world: 'uh', high: 'ah', like: 'ah', dia: 'ah', sky: 'ah', snow: 'oh', fleece: 'ee', white: 'ah' };

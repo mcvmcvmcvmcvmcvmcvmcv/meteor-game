@@ -6,18 +6,19 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 ## How it plays
 
-- **Levels:** 11 songs from easy to hard. Each is faster than the one before, with a narrower cave and walls that wear the hull down quicker. Finishing a level unlocks the next.
-  1. Hot cross buns
-  2. Mary had a little lamb
-  3. Ode to joy
-  4. Twinkle, twinkle
-  5. Are you sleeping
-  6. Jingle bells
-  7. Row, row, row your boat
-  8. Amazing grace
-  9. Auld lang syne
-  10. Holy, holy, holy
-  11. The wild rover
+- **Levels:** 12 levels from easy to hard: a warm-up scale, then 11 songs. Each is faster than the one before, with a narrower cave and walls that wear the hull down quicker. Finishing a level unlocks the next.
+  1. Major scale (sung in solfège: do re mi…)
+  2. Hot cross buns
+  3. Mary had a little lamb
+  4. Ode to joy
+  5. Twinkle, twinkle
+  6. Are you sleeping
+  7. Jingle bells
+  8. Row, row, row your boat
+  9. Amazing grace
+  10. Auld lang syne
+  11. Holy, holy, holy
+  12. The wild rover
 - **Gems:** gems run along the middle of each note. The share you collect sets your stars:
   - ★ for finishing
   - ★★ for 60% of the gems
