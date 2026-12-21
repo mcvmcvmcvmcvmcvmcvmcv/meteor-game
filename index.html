@@ -7,10 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ember">
+<meta name="apple-mobile-web-app-title" content="Meteor">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<title>Ember</title>
+<title>Meteor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,7 +145,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   <div id="menu">
     <div class="wrap">
       <div class="top">
-        <h1><b>Ember</b><small>Carry a flame through a cave shaped by a song. Only your voice keeps it alight.</small></h1>
+        <h1><b>Meteor</b><small>Steer a falling star through a cave shaped by a song. Only your voice keeps it burning.</small></h1>
         <label class="ctl">Your voice <select id="root"></select></label>
         <button id="setBtn" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
       </div>
@@ -167,7 +167,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">You are an ember. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the ember falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills in a few seconds. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
+      <p class="how">You are a meteor. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the meteor falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills in a few seconds. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <ol id="levels"></ol>
     </div>
@@ -502,7 +502,7 @@ const after = n => Math.min(0.22, 0.75 * (n.end - n.start));
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
-// The open band (in semitones) the ember may fly in at a moment of the song.
+// The open band (in semitones) the meteor may fly in at a moment of the song.
 // Notes closer than JOIN are joined (a quick breath, at most); longer rests open into caverns.
 const JOIN = 0.6;
 const joined = (a, b) => a && b && b.start - a.end < JOIN;
@@ -526,7 +526,7 @@ function bandAt(time) {
   if (n && time < n.end + 0.1) { const o = lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)); b = b ? uni(b, o) : o; }
   return b || OPEN();
 }
-// Walls closing in ahead of a note (after a long rest) push the ember along instead of wrecking it.
+// Walls closing in ahead of a note (after a long rest) push the meteor along instead of wrecking it.
 function closingAt(time) {
   const i = noteIdx(time), n = notes[i], nx = notes[i + 1];
   if (n && time < n.end) return !joined(notes[i - 1], n) && time < n.start + GRACE;
@@ -892,7 +892,7 @@ function step(dt) {
     if (!voice.hinted && voice.n > 100 && Math.abs(voice.ema) >= 5) { voice.hinted = true; showHint(); }
   }
   const [fl, ce] = OPEN();
-  // holding your breath (Space) keeps the ember where it is until the meter runs out;
+  // holding your breath (Space) keeps the meteor where it is until the meter runs out;
   // once it's empty, let go before it works again
   if (!holdIn) breathLock = false;
   hovering = holdIn && !breathLock && breath > 0;
@@ -902,7 +902,7 @@ function step(dt) {
     hv *= Math.exp(-dt * 12); hm += hv * dt;
     silentFor = Math.min(silentFor, 0.15);
   } else if (p != null) {
-    // a voice that starts after a pause puts the ember straight at its pitch; while singing it follows smoothly
+    // a voice that starts after a pause puts the meteor straight at its pitch; while singing it follows smoothly
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
     const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
@@ -952,7 +952,7 @@ function tick(now) {
   pitch = readPitch();
   if (mode === 'play') step(dt);
   else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); }
-  else if (mode === 'menu') { // the ember idles through a gentle cave behind the level list
+  else if (mode === 'menu') { // the meteor idles through a gentle cave behind the level list
     t += dt; lag = 0; const b = bandAt(t); const target = (b[0] + b[1]) / 2 + 0.6 * Math.sin(clock * 2.1);
     const nm = hm + (target - hm) * (1 - Math.exp(-dt * 4)); hv = (nm - hm) / Math.max(dt, 1e-3); hm = nm;
   }
@@ -995,7 +995,7 @@ let lag = 0;
 const vt = () => t - lag;
 const xOf = time => heliX() + (time - vt()) * pps();
 const tOfX = x => vt() + (x - heliX()) / pps();
-const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // ember scale
+const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // meteor scale
 const PF = "'Pixelify Sans', ui-monospace, monospace";
 const noLig = s => s.replace(/f(?=[filt])/g, 'f\u200c'); // the pixel font's fi/fl ligatures are broken
 
@@ -1012,7 +1012,7 @@ const STAR_C = ['#3a3040', '#6a5a68', '#a89aa0'];
 // art canvas: PD device pixels per art pixel, P css pixels per art pixel
 const art = document.createElement('canvas'), ac = art.getContext('2d');
 let PD = 0, P = 2, AW = 0, AH = 0, SKY = null, ROCK = null;
-const halfH = () => 5 * P; // the ember's head is about 10 art pixels across
+const halfH = () => 5 * P; // the meteor's head is about 10 art pixels across
 const A = v => Math.round(v / P);
 function artSetup() {
   const pd = Math.max(2, Math.round(2.1 * hs() * dpr));
@@ -1163,7 +1163,7 @@ function draw() {
       ac.globalAlpha = 1;
     }
     const blink = mode === 'play' && t < safeUntil && Math.sin(clock * 22) < -0.2;
-    drawEmber(hx, hy, blink ? 0.35 : 1);
+    drawMeteor(hx, hy, blink ? 0.35 : 1);
   }
   for (const q of parts) {
     ac.globalAlpha = Math.max(0, q.life / q.max); ac.fillStyle = q.c;
@@ -1232,9 +1232,9 @@ function drawCourse(c0, cur) {
     }
   }
 }
-// the ember: a living flame, drawn from a heat field each frame so it flickers and its tail streams behind
+// the meteor: a burning rock, its fire drawn from a heat field each frame so it flickers and its tail streams behind
 const HEAT = [[0.78, '#fff4d6'], [0.55, C.flame], [0.3, C.ember], [0.04, C.emberLo]];
-function drawEmber(x, y, alpha) {
+function drawMeteor(x, y, alpha) {
   const glow = hovering ? 1.25 : 1;
   disc(x, y, Math.round(22 * glow), 'rgba(224,112,42,.05)'); // light thrown on the cave around it
   disc(x, y, Math.round(14 * glow), 'rgba(224,112,42,.07)');
@@ -1254,8 +1254,11 @@ function drawEmber(x, y, alpha) {
       ac.fillRect(x + px, y + py, 1, 1);
     }
   }
+  sprite(ROCKCORE, ROCKCORE_C, x, y - 2, alpha); // the rock itself, lit from the fire behind it
   ac.globalAlpha = 1;
 }
+const ROCKCORE = ['.Rrr..', 'RRrrr.', 'Rrrrdd', 'rrrddd', '.rddd.'];
+const ROCKCORE_C = { R: '#9a6a44', r: '#5a3a2a', d: '#2a1a18' };
 function drawBonfire(x, y, on) {
   const x0 = x - 6, y0 = y - BONFIRE.length;
   if (on) {
@@ -1314,7 +1317,7 @@ function drawKeys(cur) {
     }
   }
   if (shown == null || mode !== 'play') return;
-  // where your voice is steering, just ahead of the ember; an arrow if it's above or below the cave
+  // where your voice is steering, just ahead of the meteor; an arrow if it's above or below the cave
   const above = shown > hi - 0.5, below = shown < lo + 0.5;
   ctx.fillStyle = C.teal;
   if (!above && !below) { const s = Math.max(4, Math.round(P * 2)); ctx.fillRect(Math.round(heliX() + 11 * P), Math.round(yOf(shown) - s / 2), s, s); return; }
