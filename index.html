@@ -398,8 +398,18 @@ function yin(data, sr) {
   for (let i = 0; i < W; i++) rms += data[i] * data[i];
   rms = Math.sqrt(rms / W);
   level = level * 0.8 + rms * 0.2;
-  if (MICDBG) { let pk = 0; for (let i = 0; i < W; i++) pk = Math.max(pk, Math.abs(data[i])); Object.assign(MICDBG, { rms, peak: pk, clar: null, hz: null, sr }); }
-  if (rms < 0.012) return null;
+  // How loud counts as sound depends on the mic. A laptop mic is loud; an iPhone headset mic with its
+  // automatic gain off can be twenty times quieter, so a fixed cutoff heard nothing there. Instead, track the
+  // mic's own background level and count anything twice as loud as that, never stricter than the old fixed
+  // 0.012 (the pitch detector itself throws out plain noise). The background drops at once to any quieter
+  // reading and climbs back when the room gets louder: about doubling each second while you're not singing,
+  // but only slowly mid-note, so a long held note isn't mistaken for the room.
+  const now = performance.now(), fdt = Math.min(0.1, (now - (micFloorAt || now)) / 1000); micFloorAt = now;
+  // (kept above zero: a mic that starts with a moment of digital silence must still be able to climb)
+  micFloor = Math.max(2e-5, micFloor == null ? rms : rms < micFloor ? micFloor + (rms - micFloor) * 0.3 : micFloor * Math.exp(fdt * (recent.length ? 0.1 : 0.7)));
+  const gate = Math.min(0.012, Math.max(0.00012, micFloor * 2));
+  if (MICDBG) { let pk = 0; for (let i = 0; i < W; i++) pk = Math.max(pk, Math.abs(data[i])); Object.assign(MICDBG, { rms, peak: pk, clar: null, hz: null, sr, floor: micFloor, gate }); }
+  if (rms < gate) return null;
   for (let tau = 1; tau <= tauMax; tau++) {
     let s = 0;
     for (let i = 0; i < W; i++) { const d = data[i] - data[i + tau]; s += d * d; }
@@ -435,7 +445,8 @@ function showMicDbg() {
     `audio ${audio ? audio.state + ' ' + audio.sampleRate + 'Hz' : 'none'}  analyser ${!!analyser}`,
     `track ${tr ? `${tr.readyState}${tr.muted ? ' MUTED' : ''}${tr.enabled ? '' : ' DISABLED'} "${(tr.label || '').slice(0, 28)}"` : 'none'}`,
     `settings sr ${st.sampleRate ?? '-'} ch ${st.channelCount ?? '-'} agc ${st.autoGainControl ?? '-'} ec ${st.echoCancellation ?? '-'} ns ${st.noiseSuppression ?? '-'}`,
-    `rms ${f(MICDBG.rms, 4)} (needs 0.012)  peak ${f(MICDBG.peak)}  clarity ${f(MICDBG.clar)} (needs <0.15)`,
+    `rms ${f(MICDBG.rms, 4)} (needs ${f(MICDBG.gate, 4)}, room ${f(MICDBG.floor, 4)})  peak ${f(MICDBG.peak)}`,
+    `clarity ${f(MICDBG.clar)} (needs <0.15)`,
     `heard ${MICDBG.hz ? MICDBG.hz.toFixed(1) + 'Hz ' + noteName(Math.round(69 + 12 * Math.log2(MICDBG.hz / 440))) : '-'}  pitch ${pitch == null ? '-' : noteName(Math.round(pitch))}`,
   ].join('\n');
 }
@@ -475,6 +486,7 @@ async function startMic(li = 0) {
   }
   try {
     audio = audio || new AudioContext();
+    micFloor = null; // a new mic: learn its background level afresh
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const src = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
@@ -503,7 +515,7 @@ function releaseMic() {
   micStream = null; analyser = null;
 }
 
-let level = 0, recent = [], unvoiced = 0, mouseMidi = null;
+let level = 0, recent = [], unvoiced = 0, mouseMidi = null, micFloor = null, micFloorAt = 0;
 function readPitch() {
   if ($('input').value === 'mouse') { level = mouseMidi == null ? 0 : 0.2; return mouseMidi; }
   let f;
