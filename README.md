@@ -16,6 +16,8 @@ The game itself explains nothing: the menu is just the title, the levels and Set
   2. Auld lang syne 4x (the same song sung four times through at double speed with no break, so about twice as long as level 1)
 
   The other songs are still in the game, just hidden: Do re mi, Holy holy holy, Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
+
+  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to see every song, all unlocked, after the two Auld lang syne levels. The range screen then shows the notes across all of them. Progress is saved per song, so it carries over between the two addresses.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls
