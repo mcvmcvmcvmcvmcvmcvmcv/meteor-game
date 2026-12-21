@@ -7,10 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pitch Heli">
+<meta name="apple-mobile-web-app-title" content="Ember">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<title>Pitch Lane Helicopter</title>
+<title>Ember</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -127,8 +127,8 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   <div id="hud" class="hidden">
     <button id="pauseBtn" type="button" aria-label="Pause"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
     <div id="lvlName"></div>
-    <div class="hstat" title="Gems: sing the middle of each note to collect them">♦ <b id="gems">0</b></div>
-    <div class="hstat" id="crashStat" title="Deaths this flight">☠ <b id="crashes">0</b></div>
+    <div class="hstat" title="Souls: sing the middle of each note to gather them">✦ <b id="gems">0</b></div>
+    <div class="hstat" id="crashStat" title="Deaths this run">☠ <b id="crashes">0</b></div>
     <div class="hstat" id="breathStat" title="Breath: hold Space to hover while you take a breath">
       <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
       <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
@@ -145,7 +145,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   <div id="menu">
     <div class="wrap">
       <div class="top">
-        <h1>Pitch Lane <b>Helicopter</b><small>Fly a cave shaped by a song, with your voice.</small></h1>
+        <h1><b>Ember</b><small>Carry a flame through a cave shaped by a song. Only your voice keeps it alight.</small></h1>
         <label class="ctl">Your voice <select id="root"></select></label>
         <button id="setBtn" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
       </div>
@@ -155,7 +155,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
         </label>
         <label class="ctl" title="Moves your pitch into the octave of each note, so singing an octave off still counts"><input id="octFold" type="checkbox"> Any octave counts</label>
         <label class="ctl">Reference tone
-          <select id="ref"><option value="on" selected>At the start and after crashes</option><option value="off">Off</option></select>
+          <select id="ref"><option value="on" selected>At the start and after each death</option><option value="off">Off</option></select>
         </label>
         <span class="sep"></span>
         <label class="ctl">Choir
@@ -167,7 +167,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hover for a breath. The breath meter refills in a few seconds. Touch a wall and you crash, back to the last <b>bonfire</b> you reached. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
+      <p class="how">You are an ember. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the ember falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills in a few seconds. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <ol id="levels"></ol>
     </div>
@@ -393,7 +393,7 @@ function yin(data, sr) {
 const nativeMic = window.webkit?.messageHandlers?.pitchMic;
 let native = null;
 window.__pitch = (hz, rms) => { if (native) { native.hz = hz; native.rms = rms; native.seq++; } };
-const TOUCH_HINT = 'You can still fly with <b>Settings ▸ Input ▸ Touch / mouse</b>.';
+const TOUCH_HINT = 'You can still play with <b>Settings ▸ Input ▸ Touch / mouse</b>.';
 async function startMic() {
   if (analyser || native) return true;
   if (nativeMic) {
@@ -502,7 +502,7 @@ const after = n => Math.min(0.22, 0.75 * (n.end - n.start));
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
-// The open band (in semitones) the helicopter may fly in at a moment of the song.
+// The open band (in semitones) the ember may fly in at a moment of the song.
 // Notes closer than JOIN are joined (a quick breath, at most); longer rests open into caverns.
 const JOIN = 0.6;
 const joined = (a, b) => a && b && b.start - a.end < JOIN;
@@ -526,7 +526,7 @@ function bandAt(time) {
   if (n && time < n.end + 0.1) { const o = lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)); b = b ? uni(b, o) : o; }
   return b || OPEN();
 }
-// Walls closing in ahead of a note (after a long rest) push the helicopter along instead of wrecking it.
+// Walls closing in ahead of a note (after a long rest) push the ember along instead of wrecking it.
 function closingAt(time) {
   const i = noteIdx(time), n = notes[i], nx = notes[i + 1];
   if (n && time < n.end) return !joined(notes[i - 1], n) && time < n.start + GRACE;
@@ -607,7 +607,7 @@ function crash() {
   respawnAt = bonfires[lit];
   const st = stat(L.song); st.deaths++; persist();
   const words = notes.filter(n => n.line === respawnAt.line).map(n => n.lyr).filter(s => s && s !== '_').slice(0, 4);
-  $('banner').innerHTML = `You Crashed<small>Back to the bonfire at “${joinSyl(words)}…”</small>`;
+  $('banner').innerHTML = `Extinguished<small>You wake at the bonfire by “${joinSyl(words)}…”</small>`;
   $('banner').classList.add('died', 'show');
   hud();
 }
@@ -616,9 +616,9 @@ function respawn() {
   const fit = !voice.offered && $('input').value === 'mic' && suggestRoot(40, 5);
   if (fit) {
     voice.offered = true; mode = 'offer'; $('banner').classList.remove('show');
-    showCard('Fly in your range?', `<p>You're singing about ${Math.abs(fit.off)} semitones ${fit.off > 0 ? 'above' : 'below'} this cave${fit.off > 0 ? ', so you keep hitting the ceiling' : ', so you keep hitting the floor'}.</p>
+    showCard('Sing in your range?', `<p>You're singing about ${Math.abs(fit.off)} semitones ${fit.off > 0 ? 'above' : 'below'} this cave${fit.off > 0 ? ', so you keep hitting the ceiling' : ', so you keep hitting the floor'}.</p>
       <p>Move the song to <b>${voiceName(fit.to)}</b> to match your voice?</p>`, [
-      { label: `Fly as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } },
+      { label: `Sing as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } },
       { label: 'Keep this key', fn: () => { hideCard(); respawn(); } },
     ]);
     return;
@@ -638,20 +638,20 @@ function finish() {
   const st = stat(L.song); st.clears++; persist();
   const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
   if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
-  const title = stars === 3 ? 'Flawless flight!' : stars === 2 ? 'Smooth flying.' : 'You made it through!';
+  const title = stars === 3 ? 'Flawless' : stars === 2 ? 'Well sung' : 'Through the dark';
   const next = curLvl + 1 < LEVELS.length ? curLvl + 1 : null;
   const fit = suggestRoot();
-  const tip = fit ? `You sang about ${Math.abs(fit.off)} semitone${Math.abs(fit.off) === 1 ? '' : 's'} ${fit.off > 0 ? 'higher' : 'lower'} than this key. Fly it in your own range with <b>Your voice: ${voiceName(fit.to)}</b>.`
-    : stars < 2 ? 'Hold each note steady in the middle of the gap to collect more gems.'
-    : stars < 3 ? (crashes ? 'Finish without crashing and with 85% of the gems for the third star.' : 'Collect 85% of the gems for the third star.') : '';
+  const tip = fit ? `You sang about ${Math.abs(fit.off)} semitone${Math.abs(fit.off) === 1 ? '' : 's'} ${fit.off > 0 ? 'higher' : 'lower'} than this key. Sing it in your own range with <b>Your voice: ${voiceName(fit.to)}</b>.`
+    : stars < 2 ? 'Hold each note steady in the middle of the gap to gather more souls.'
+    : stars < 3 ? (crashes ? 'Finish without dying and with 85% of the souls for the third star.' : 'Gather 85% of the souls for the third star.') : '';
   showCard(title, `<div class="stars">${starHtml(stars)}</div>
-    <p><b>${pct}%</b> of the gems (${got} of ${gems.length}) · ☠ ${crashes} this flight</p>
+    <p><b>${pct}%</b> of the souls (${got} of ${gems.length}) · ☠ ${crashes} this run</p>
     <p class="dim">This song: ${st.attempts} attempt${st.attempts === 1 ? '' : 's'}, ☠ ${st.deaths} death${st.deaths === 1 ? '' : 's'}, cleared ${st.clears}×</p>
     ${best && prev ? '<p>New best!</p>' : ''}${tip ? `<p>${tip}</p>` : ''}
     ${next === null ? '<p>That was the last level. Try for three stars everywhere!</p>' : ''}`, [
-    ...(fit ? [{ label: `Fly again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
+    ...(fit ? [{ label: `Try again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
     ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: !fit, fn: () => play(next) }] : []),
-    { label: 'Fly again', primary: next === null && !fit, fn: () => play(curLvl) },
+    { label: 'Try again', primary: next === null && !fit, fn: () => play(curLvl) },
     { label: 'Levels', fn: toMenu },
   ]);
 }
@@ -892,7 +892,7 @@ function step(dt) {
     if (!voice.hinted && voice.n > 100 && Math.abs(voice.ema) >= 5) { voice.hinted = true; showHint(); }
   }
   const [fl, ce] = OPEN();
-  // holding your breath (Space) keeps the helicopter where it is until the meter runs out;
+  // holding your breath (Space) keeps the ember where it is until the meter runs out;
   // once it's empty, let go before it works again
   if (!holdIn) breathLock = false;
   hovering = holdIn && !breathLock && breath > 0;
@@ -902,7 +902,7 @@ function step(dt) {
     hv *= Math.exp(-dt * 12); hm += hv * dt;
     silentFor = Math.min(silentFor, 0.15);
   } else if (p != null) {
-    // a voice that starts after a pause puts the helicopter straight at its pitch; while singing it follows smoothly
+    // a voice that starts after a pause puts the ember straight at its pitch; while singing it follows smoothly
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
     const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
@@ -921,18 +921,18 @@ function step(dt) {
   // touching a wall is a crash; the few-frame allowance only absorbs a one-frame pitch glitch
   if (scraping) {
     contact += dt; shake = Math.max(shake, 5);
-    const y = yOf(hm) + (hm < b[0] ? 12 : -12) * hs();
-    for (let k = 0; k < 2; k++) parts.push({ x: heliX() + (Math.random() - 0.3) * 20 * hs(), y, vx: -pps() * 0.5 - Math.random() * 120, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, c: Math.random() < 0.5 ? '#ffd27a' : '#e0702a', s: 3 });
+    const y = yOf(hm) + (hm < b[0] ? 1 : -1) * halfH();
+    for (let k = 0; k < 2; k++) parts.push({ x: heliX() + (Math.random() - 0.3) * 8 * P, y, vx: -pps() * 0.5 - Math.random() * 120, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, c: Math.random() < 0.5 ? '#ffd27a' : '#e0702a', s: 3 });
   } else contact = 0;
   if (!hovering) for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * 0.65) {
     g.got = true; g.fx = clock;
-    for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28; parts.push({ x: heliX(), y: yOf(g.n.midi), vx: Math.cos(a) * 90 - pps() * 0.3, vy: Math.sin(a) * 90, life: 0.4, max: 0.4, c: '#ffd166', s: 2 }); }
+    for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28; parts.push({ x: heliX(), y: yOf(g.n.midi), vx: Math.cos(a) * 90 - pps() * 0.3, vy: Math.sin(a) * 90, life: 0.4, max: 0.4, c: '#eefaff', s: 2 }); }
   }
   if (n) { if (toneNote !== n) playTone(n); } else if (toneNote) stopTone();
   singAlong(n);
   trail.push({ t: v, m: hm });
   while (trail.length && trail[0].t < v - 3) trail.shift();
-  if (Math.random() < dt * 30) parts.push({ x: heliX() - 34 * hs(), y: yOf(hm) - 2, vx: -pps() * 0.6, vy: (Math.random() - 0.5) * 20, life: 0.5, max: 0.5, c: 'rgba(154,138,124,.5)', s: 2 });
+  if (Math.random() < dt * 14) parts.push({ x: heliX() - (4 + Math.random() * 10) * P, y: yOf(hm) + (Math.random() - 0.5) * 6 * P, vx: -pps() * 0.7, vy: -40 - Math.random() * 60, life: 0.6, max: 0.6, c: Math.random() < 0.5 ? '#ffd27a' : '#e0702a', s: 2 });
   while (lit + 1 < bonfires.length && v >= bonfires[lit + 1].start) { lit++; breath = 1; breathLock = false; toast('Bonfire Lit'); }
   if (contact >= CONTACT) crash();
   else if (t >= songEnd) finish();
@@ -952,7 +952,7 @@ function tick(now) {
   pitch = readPitch();
   if (mode === 'play') step(dt);
   else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); }
-  else if (mode === 'menu') { // the helicopter idles through a gentle cave behind the level list
+  else if (mode === 'menu') { // the ember idles through a gentle cave behind the level list
     t += dt; lag = 0; const b = bandAt(t); const target = (b[0] + b[1]) / 2 + 0.6 * Math.sin(clock * 2.1);
     const nm = hm + (target - hm) * (1 - Math.exp(-dt * 4)); hv = (nm - hm) / Math.max(dt, 1e-3); hm = nm;
   }
@@ -995,7 +995,7 @@ let lag = 0;
 const vt = () => t - lag;
 const xOf = time => heliX() + (time - vt()) * pps();
 const tOfX = x => vt() + (x - heliX()) / pps();
-const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // helicopter scale
+const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // ember scale
 const PF = "'Pixelify Sans', ui-monospace, monospace";
 const noLig = s => s.replace(/f(?=[filt])/g, 'f\u200c'); // the pixel font's fi/fl ligatures are broken
 
@@ -1012,7 +1012,7 @@ const STAR_C = ['#3a3040', '#6a5a68', '#a89aa0'];
 // art canvas: PD device pixels per art pixel, P css pixels per art pixel
 const art = document.createElement('canvas'), ac = art.getContext('2d');
 let PD = 0, P = 2, AW = 0, AH = 0, SKY = null, ROCK = null;
-const halfH = () => 6.5 * P; // the helicopter sprite is 13 art pixels tall
+const halfH = () => 5 * P; // the ember's head is about 10 art pixels across
 const A = v => Math.round(v / P);
 function artSetup() {
   const pd = Math.max(2, Math.round(2.1 * hs() * dpr));
@@ -1069,25 +1069,10 @@ function sprite(rows, map, x, y, alpha = 1) {
   }
   ac.globalAlpha = 1;
 }
-const HELI = [ // 30 wide, 13 tall; the rotor (row 0) and tail rotor are animated separately
-  '..............................',
-  '.................kmk..........',
-  '..............kkkkkkkk........',
-  'kk...........kTTTTTTLLkk......',
-  'ktk.........kTTTTTTTTkgGk.....',
-  'kttk.......kTTTTTTTTTkggGk....',
-  '.ktTkkkkkkkTTTTTTTTTTkgGGGk...',
-  '..kttttttttTrrrrTTTTTTkGGGGk..',
-  '...kkkkkkkktttrrtTTTTTTkkkkk..',
-  '..........kttttttttttttttk....',
-  '...........kk.....kk.kk.......',
-  '........sssssssssssssssss.....',
-  '.........................s....',
-];
-const HELI_C = { k: '#0e1416', T: C.teal, t: C.tealLo, L: C.tealHi, g: C.glass, G: '#2e4a52', r: C.blood, m: C.steelLo, s: C.steel };
-const GEM = ['..g..', '.gGg.', 'gGWGg', '.gGg.', '..g..'];
-const GEM_C = { g: C.goldLo, G: C.gold, W: C.goldHi };
-const GEM_DIM = { g: '#3a3020', G: '#5a4a2a', W: '#6a5a3a' };
+// souls to gather: pale motes
+const SOUL = ['.sss.', 'sSWSs', 'sWWWs', 'sSWSs', '.sss.'];
+const SOUL_C = { s: '#4a6a7a', S: '#9cc8d4', W: '#eefaff' };
+const SOUL_DIM = { s: '#22303a', S: '#34464e', W: '#465a62' };
 const BONFIRE = [ // 12 wide, 17 tall, bottom-centred: a sword driven into a pile of logs
   '.....hh.....',
   '.....hh.....',
@@ -1166,7 +1151,7 @@ function draw() {
     drawCourse(c0, cur);
   }
   // trail
-  ac.fillStyle = C.tealLo;
+  ac.fillStyle = '#5a2414'; // a smouldering trail
   for (let i = 0; i < trail.length; i += 2) { const p = trail[i]; ac.fillRect(A(xOf(p.t)), A(yOf(p.m)), 1, 1); }
   if (mode !== 'crash') {
     const hx = A(heliX()), hy = A(yOf(hm));
@@ -1178,7 +1163,7 @@ function draw() {
       ac.globalAlpha = 1;
     }
     const blink = mode === 'play' && t < safeUntil && Math.sin(clock * 22) < -0.2;
-    drawHeli(hx, hy, blink ? 0.35 : 1);
+    drawEmber(hx, hy, blink ? 0.35 : 1);
   }
   for (const q of parts) {
     ac.globalAlpha = Math.max(0, q.life / q.max); ac.fillStyle = q.c;
@@ -1217,17 +1202,18 @@ function drawCourse(c0, cur) {
     ac.fillStyle = n === cur ? '#8a6a3a' : '#3e2a28';
     for (let x = a - (a % 4); x < z; x += 4) if (x >= a) ac.fillRect(x, y, 2, 1);
   }
-  // gems
+  // souls
   for (const g of gems) {
     const x = A(xOf(g.t)), y = A(yOf(g.n.midi));
     if (x < c0 - 4 || x > AW + 4) continue;
     if (g.got) {
       const k = (clock - g.fx) / 0.35;
-      if (k < 1) { const d = Math.round(2 + k * 7); ac.fillStyle = k < 0.5 ? C.goldHi : C.gold; for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) ac.fillRect(x + dx, y + dy, 1, 1); }
+      if (k < 1) { const d = Math.round(2 + k * 7); ac.fillStyle = k < 0.5 ? '#eefaff' : '#9cc8d4'; for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) ac.fillRect(x + dx, y + dy, 1, 1); }
       continue;
     }
     const bob = Math.sin(clock * 5 + g.t * 3) > 0.3 ? -1 : 0;
-    sprite(GEM, g.t < t ? GEM_DIM : GEM_C, x - 2, y - 2 + bob);
+    if (g.t >= t) { ac.fillStyle = 'rgba(156,200,212,.10)'; ac.fillRect(x - 3, y - 2 + bob, 7, 5); ac.fillRect(x - 2, y - 3 + bob, 5, 7); }
+    sprite(SOUL, g.t < t ? SOUL_DIM : SOUL_C, x - 2, y - 2 + bob);
   }
   // bonfires on the cave floor, lit once you've reached them
   bonfires.forEach((n, k) => {
@@ -1246,17 +1232,28 @@ function drawCourse(c0, cur) {
     }
   }
 }
-function drawHeli(x, y, alpha) {
-  const x0 = x - 18, y0 = y - 6; // the body's middle sits on the pitch line
-  sprite(HELI, HELI_C, x0, y0, alpha);
+// the ember: a living flame, drawn from a heat field each frame so it flickers and its tail streams behind
+const HEAT = [[0.78, '#fff4d6'], [0.55, C.flame], [0.3, C.ember], [0.04, C.emberLo]];
+function drawEmber(x, y, alpha) {
+  const glow = hovering ? 1.25 : 1;
+  disc(x, y, Math.round(22 * glow), 'rgba(224,112,42,.05)'); // light thrown on the cave around it
+  disc(x, y, Math.round(14 * glow), 'rgba(224,112,42,.07)');
+  disc(x, y, 8, 'rgba(255,190,90,.08)');
   ac.globalAlpha = alpha;
-  // main rotor: a flickering blade
-  const f = Math.floor(clock * 24) % 3, w = [13, 9, 12][f];
-  ac.fillStyle = C.bone; ac.fillRect(x0 + 18 - w, y0, w * 2, 1);
-  ac.fillStyle = '#6a6470'; ac.fillRect(x0 + 18 - w - 2, y0, 2, 1); ac.fillRect(x0 + 18 + w, y0, 2, 1);
-  // tail rotor
-  ac.fillStyle = C.bone;
-  if (Math.floor(clock * 30) % 2) ac.fillRect(x0 + 1, y0 + 1, 1, 5); else ac.fillRect(x0 - 1, y0 + 3, 5, 1);
+  const R = 4.6 + 0.35 * Math.sin(clock * 17) + 0.2 * Math.sin(clock * 31), L = 15;
+  for (let py = -7; py <= 7; py++) {
+    for (let px = -L; px <= 6; px++) {
+      let heat = 1 - Math.hypot(px, py * 1.08) / R;
+      if (px < 0) { // the tail, thinning and waving as it goes
+        const along = -px / L, w = R * Math.pow(1 - along, 1.2) * (1 + 0.25 * Math.sin(clock * 21 + px * 0.9));
+        const yo = Math.sin(clock * 8 - px * 0.45) * along * 2.4 - along * 1.5;
+        if (w > 0.2) heat = Math.max(heat, (1 - along) * 0.75 * (1 - Math.abs(py - yo) / w));
+      }
+      if (heat <= 0.04) continue;
+      for (const [h, col] of HEAT) if (heat > h) { ac.fillStyle = col; break; }
+      ac.fillRect(x + px, y + py, 1, 1);
+    }
+  }
   ac.globalAlpha = 1;
 }
 function drawBonfire(x, y, on) {
@@ -1281,7 +1278,7 @@ function explode(x, y) {
   for (let k = 0; k < 46; k++) {
     const a = Math.random() * 6.28, sp = 60 + Math.random() * 260;
     parts.push({ x, y, vx: Math.cos(a) * sp - 40, vy: Math.sin(a) * sp - 60, life: 0.6 + Math.random() * 0.6, max: 1.2,
-      c: [C.flame, C.ember, C.blood, C.teal, C.bone][k % 5], s: 2 + Math.random() * 5 });
+      c: [C.flame, C.ember, C.emberLo, '#5a4a48', '#2e2628'][k % 5], s: 2 + Math.random() * 5 });
   }
 }
 function drawSyllables(cur) {
@@ -1317,10 +1314,10 @@ function drawKeys(cur) {
     }
   }
   if (shown == null || mode !== 'play') return;
-  // where your voice is steering, just ahead of the helicopter; an arrow if it's above or below the cave
+  // where your voice is steering, just ahead of the ember; an arrow if it's above or below the cave
   const above = shown > hi - 0.5, below = shown < lo + 0.5;
   ctx.fillStyle = C.teal;
-  if (!above && !below) { const s = Math.max(4, Math.round(P * 2)); ctx.fillRect(Math.round(heliX() + 16 * P), Math.round(yOf(shown) - s / 2), s, s); return; }
+  if (!above && !below) { const s = Math.max(4, Math.round(P * 2)); ctx.fillRect(Math.round(heliX() + 11 * P), Math.round(yOf(shown) - s / 2), s, s); return; }
   const y = above ? top() + 16 : bottom() - 16, x = Math.round(heliX() + 62 * hs()), q = 3; // a stepped triangle
   for (let r = 0; r < 4; r++) { const yy = above ? y - 8 + r * q : y + 8 - (r + 1) * q; ctx.fillRect(x - r * q - q / 2, yy, (2 * r + 1) * q, q); }
   ctx.font = `700 14px ${PF}`; ctx.textBaseline = 'middle';

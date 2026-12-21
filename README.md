@@ -1,6 +1,8 @@
-# Pitch Lane Helicopter
+# Ember
 
-A soulslike singing trainer: unforgiving, grindy, and fair. Your voice flies a helicopter through a cave shaped by a song. Every note of the melody is a gap in the cave at that pitch. Sing higher to climb, lower to dive, and hold the note to fly through.
+A soulslike singing trainer: unforgiving, grindy, and fair. You are an ember, a small living flame, carried through a cave shaped by a song. Only your voice keeps it alight. Every note of the melody is a gap in the cave at that pitch. Sing higher to rise, lower to sink, and hold the note to drift through.
+
+The folder is still called `pitch-lane-helicopter`: the game began as a helicopter and became an ember when it turned Souls-like.
 
 It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the same pitch detection, choir and phone support.
 
@@ -19,25 +21,25 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
   10. Holy, holy, holy
   11. The wild rover
   12. Danny boy
-- **Gems:** gems run along the middle of each note. The share you collect sets your stars:
+- **Souls:** pale motes run along the middle of each note. The share you gather sets your stars:
   - ★ for finishing
-  - ★★ for 60% of the gems
-  - ★★★ for 85% of the gems with no crashes
-- **Silence:** go quiet and the helicopter hovers for a moment, then sinks. Rests in the song open into wide caverns where you can breathe and land.
-- **Breath meter:** hold **Space** (or the **Breathe** button on a phone) to hold the helicopter where it is while you take a breath. A full meter lasts about one breath (1.5 s). It refills from empty in about 6 s whenever you aren't using it. Once it runs dry you have to let go before it works again. Walls still count while you hover, and gems are only collected while you sing. Pause is on **Esc** or **P**.
-- **Crashes:** touching a wall is a crash. The cave never gets easier, however often you crash. You get better. A crash brings up YOU CRASHED and sends you back to the last **bonfire** you reached, and the reference tone plays its first note.
+  - ★★ for 60% of the souls
+  - ★★★ for 85% of the souls with no deaths
+- **Silence:** go quiet and the ember hangs for a moment, then falls. Rests in the song open into wide caverns where you can breathe and land.
+- **Breath meter:** hold **Space** (or the **Breathe** button on a phone) to hold the ember where it is while you take a breath; it burns brighter while you do. A full meter lasts about one breath (1.5 s). It refills from empty in about 6 s whenever you aren't using it. Once it runs dry you have to let go before it works again. Walls still count while you hover, and souls are only gathered while you sing. Pause is on **Esc** or **P**.
+- **Deaths:** touching a wall puts you out. The cave never gets easier, however often you die. You get better. Dying brings up **Extinguished** and you wake at the last **bonfire** you lit, and the reference tone plays its first note.
 - **Bonfires:** checkpoints at the start of the song and then at a line start every 15 s or more of song. Short songs have only the first one, so the whole song has to be sung clean. Reaching a bonfire lights it and refills your breath.
-- **Deaths:** each level card shows its deaths and attempts. The end card shows them too, along with how many times you've cleared the song.
+- **Death count:** each level card shows its deaths and attempts. The end card shows them too, along with how many times you've cleared the song.
 - **Timing:** with the microphone, the game judges you about 0.1 s behind the music, and draws the cave the same way. A voice, and the pitch detection listening to it, always arrive a moment after the beat. Where one note leads into the next, the walls of both notes stay open for a moment.
-- **Your voice:** sets the song's starting note. The helicopter follows the pitch you really sing, so singing high takes you up to the ceiling. A cyan dot shows where your voice is steering, and an arrow appears if your pitch is above or below the screen. If you keep singing well above or below the song, the game suggests a voice setting that fits, and after a crash it offers to restart the song in your range. **Any octave counts** (in Settings, off by default) moves your pitch into the octave of each note instead.
+- **Your voice:** sets the song's starting note. The ember follows the pitch you really sing, so singing high takes you up to the ceiling. A cyan dot shows where your voice is steering, and an arrow appears if your pitch is above or below the screen. If you keep singing well above or below the song, the game suggests a voice setting that fits, and after a death it offers to restart the song in your range. **Any octave counts** (in Settings, off by default) moves your pitch into the octave of each note instead.
 - **Choir:** can play guide notes or sing along, as in Pitch Lane. Wear headphones so the mic only hears you.
-- **Touch / mouse input** (in Settings): fly with a finger or the pointer instead of your voice.
+- **Touch / mouse input** (in Settings): steer with a finger or the pointer instead of your voice.
 
 Every song is public domain or traditional. The melodies of the songs added most recently were checked against the scores in their Wikipedia articles.
 
 ## Look
 
-Pixel art. The cave, helicopter, bonfires and gems are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles, You Crashed and Bonfire Lit. Both come from Google Fonts.
+Pixel art. The cave, ember, bonfires and souls are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles, Extinguished and Bonfire Lit. The ember is drawn fresh every frame from a small heat field, so it flickers and its tail streams and waves behind it; it lights the cave around it. The app icon is the same ember. Both come from Google Fonts.
 
 ## Run it
 
