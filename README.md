@@ -35,6 +35,10 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 Every song is public domain or traditional. The melodies of the songs added most recently were checked against the scores in their Wikipedia articles.
 
+## Look
+
+Pixel art. The cave, helicopter, bonfires and gems are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles, You Crashed and Bonfire Lit. Both come from Google Fonts.
+
 ## Run it
 
 Serve the folder and open it in a browser:
