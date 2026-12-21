@@ -300,8 +300,8 @@ const SONGS = {
 };
 
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
-const LEVELS = [
-  { song: 'scale',       name: 'Major scale',             tempo: 66,  tol: 100 },
+const ALL_LEVELS = [
+  { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
   { song: 'grace',       name: 'Amazing grace',           tempo: 76,  tol: 90 },
@@ -314,6 +314,10 @@ const LEVELS = [
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
 ];
+// Only these songs are shown for now, in this order; the rest are hidden, not deleted.
+const SHOWN = ['auld', 'scale', 'holy'];
+const LEVELS = SHOWN.map(k => ALL_LEVELS.find(l => l.song === k));
+const OPEN_FROM_START = 2; // levels unlocked without beating the one before
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
 
 const VOICE = { 36: 'deep bass', 43: 'bass', 48: 'baritone', 52: 'tenor', 55: 'alto', 60: 'soprano' };
@@ -350,7 +354,7 @@ $('resetProg').addEventListener('click', () => {
     { label: 'Cancel', fn: hideCard },
   ]);
 });
-const unlocked = i => i === 0 || $('unlockAll').checked || !!store.progress[LEVELS[i - 1].song] || !!store.progress[LEVELS[i].song];
+const unlocked = i => i < OPEN_FROM_START || $('unlockAll').checked || !!store.progress[LEVELS[i - 1].song] || !!store.progress[LEVELS[i].song];
 const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map((L, i) => {
