@@ -25,7 +25,7 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
   - ★★★ for 85% of the gems with no crashes
 - **Silence:** go quiet and the helicopter hovers for a moment, then sinks. Rests in the song open into wide caverns where you can breathe and land.
 - **Crashes:** scraping a wall wears down the hull. A crash sends you back to the start of the lyric line, and the reference tone plays its first note. After two crashes on the same line, the cave there gets wider, and wider again after four. The gems stay just as hard to collect.
-- **Your voice:** sets the song's starting note, so every song fits your range. With **Any octave** on, singing an octave off still counts.
+- **Your voice:** sets the song's starting note. The helicopter follows the pitch you really sing, so singing high takes you up to the ceiling. A cyan dot shows where your voice is steering, and an arrow appears if your pitch is above or below the screen. If you keep singing well above or below the song, the game suggests a voice setting that fits, and after a crash it offers to restart the song in your range. **Any octave counts** (in Settings, off by default) moves your pitch into the octave of each note instead.
 - **Choir:** can play guide notes or sing along, as in Pitch Lane. Wear headphones so the mic only hears you.
 - **Touch / mouse input** (in Settings): fly with a finger or the pointer instead of your voice.
 

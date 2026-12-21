@@ -85,6 +85,11 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
   font-size:32px;font-weight:800;color:var(--bad);text-shadow:0 2px 20px #000;pointer-events:none;opacity:0;transition:opacity .15s}
 #banner small{display:block;font-size:17px;color:var(--ink);font-weight:600}
 #banner.show{opacity:1}
+#hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:max-content;max-width:min(560px,86%);
+  padding:8px 14px;border-radius:12px;background:rgba(38,20,28,.94);border:1px solid var(--hit);color:var(--ink);font-size:14px;text-align:center;
+  pointer-events:none;opacity:0;transition:opacity .25s}
+#hint b{color:var(--hit)}
+#hint.show{opacity:1}
 
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
 @media(max-width:600px){h1{font-size:24px}.hstat{padding:5px 8px;gap:5px}.meter{width:54px}#crashStat{display:none}#lvlName{font-size:15px}#card{padding:18px}}
@@ -104,6 +109,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
     <div class="hstat" id="crashStat" title="Crashes">✕ <b id="crashes">0</b></div>
   </div>
   <div id="banner"></div>
+  <div id="hint" role="status"></div>
 
   <div id="menu">
     <div class="wrap">
@@ -116,7 +122,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
         <label class="ctl">Input
           <select id="input"><option value="mic">Microphone</option><option value="mouse">Touch / mouse</option></select>
         </label>
-        <label class="ctl"><input id="oct" type="checkbox" checked> Any octave</label>
+        <label class="ctl" title="Moves your pitch into the octave of each note, so singing an octave off still counts"><input id="octFold" type="checkbox"> Any octave counts</label>
         <label class="ctl">Reference tone
           <select id="ref"><option value="on" selected>At the start and after crashes</option><option value="off">Off</option></select>
         </label>
@@ -275,7 +281,7 @@ const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace
 let moved = false;
 for (const k of Object.keys(store.progress)) if (/^\d+$/.test(k)) { if (OLD_ORDER[k] && !store.progress[OLD_ORDER[k]]) store.progress[OLD_ORDER[k]] = store.progress[k]; delete store.progress[k]; moved = true; }
 store.settings = store.settings || {};
-const SET = ['root','input','oct','ref','choir','choirVol','duck','unlockAll'];
+const SET = ['root','input','octFold','ref','choir','choirVol','duck','unlockAll'];
 const persist = () => { try { localStorage.setItem('pitchheli', JSON.stringify(store)); } catch {} };
 if (moved) persist();
 SET.forEach(id => {
@@ -417,8 +423,8 @@ function build(li) {
   songEnd = at + 2;
   starts = notes.map(n => n.start);
   const ms = notes.map(n => n.midi);
-  lo = Math.min(...ms) - 4; hi = Math.max(...ms) + 4;
-  while (hi - lo < 15) { lo -= 0.5; hi += 0.5; }
+  lo = Math.min(...ms) - 5; hi = Math.max(...ms) + 7;
+  while (hi - lo < 18) { lo -= 0.5; hi += 0.5; }
   gems = [];
   for (const n of notes) {
     const k = Math.max(1, Math.round((n.end - n.start) / 0.32));
@@ -462,6 +468,24 @@ let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 let hm = 48, hv = 0, silentFor = 0, hull = 1, crashes = 0, safeUntil = 0, respawnAt = null;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
 let activeTone = null, toneNote = null;
+let voice = { sum: 0, n: 0, ema: 0, hinted: false };
+// A start note that fits how you actually sang, or null if the current one is fine.
+function suggestRoot(minN = 100, minOff = 3) {
+  if (voice.n < minN) return null;
+  const off = Math.round(voice.sum / voice.n), root = +$('root').value;
+  if (Math.abs(off) < minOff) return null;
+  const to = Math.max(ROOT_MIN, Math.min(ROOT_MAX, root + off));
+  return to === root ? null : { to, off: to - root };
+}
+const voiceName = m => noteName(m) + (VOICE[m] ? ' · ' + VOICE[m] : '');
+function showHint() {
+  const s = suggestRoot(100, 5);
+  if (!s) return;
+  $('hint').innerHTML = `You're singing about ${Math.abs(s.off)} semitones ${s.off > 0 ? 'higher' : 'lower'} than this key. Try <b>Your voice: ${voiceName(s.to)}</b> next time.`;
+  $('hint').classList.add('show');
+  clearTimeout(showHint.timer); showHint.timer = setTimeout(() => $('hint').classList.remove('show'), 7000);
+}
+function useRoot(m) { $('root').value = m; $('root').dispatchEvent(new Event('input')); }
 
 async function play(li) {
   // Unlock audio inside the tap itself: iOS WebKit ignores resume() once we've awaited the microphone.
@@ -471,6 +495,7 @@ async function play(li) {
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
   t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; hull = 1; crashes = 0; safeUntil = 0; assist = {};
+  voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
   $('menu').classList.add('hidden'); hideCard(); $('banner').classList.remove('show');
@@ -509,6 +534,17 @@ function crash() {
   hud();
 }
 function respawn() {
+  // singing far from the song's key: offer to fly it in their range instead of crashing on
+  const fit = !voice.offered && $('input').value === 'mic' && suggestRoot(40, 5);
+  if (fit) {
+    voice.offered = true; mode = 'offer'; $('banner').classList.remove('show');
+    showCard('Fly in your range?', `<p>You're singing about ${Math.abs(fit.off)} semitones ${fit.off > 0 ? 'above' : 'below'} this cave${fit.off > 0 ? ', so you keep hitting the ceiling' : ', so you keep hitting the floor'}.</p>
+      <p>Move the song to <b>${voiceName(fit.to)}</b> to match your voice?</p>`, [
+      { label: `Fly as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } },
+      { label: 'Keep this key', fn: () => { hideCard(); respawn(); } },
+    ]);
+    return;
+  }
   const cp = respawnAt;
   t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; hull = 1; safeUntil = cp.start;
   for (const g of gems) if (g.t >= t) g.got = false;
@@ -525,14 +561,17 @@ function finish() {
   if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
   const title = stars === 3 ? 'Flawless flight!' : stars === 2 ? 'Smooth flying.' : 'You made it through!';
   const next = curLvl + 1 < LEVELS.length ? curLvl + 1 : null;
-  const tip = stars < 2 ? 'Hold each note steady in the middle of the gap to collect more gems.'
+  const fit = suggestRoot();
+  const tip = fit ? `You sang about ${Math.abs(fit.off)} semitone${Math.abs(fit.off) === 1 ? '' : 's'} ${fit.off > 0 ? 'higher' : 'lower'} than this key. Fly it in your own range with <b>Your voice: ${voiceName(fit.to)}</b>.`
+    : stars < 2 ? 'Hold each note steady in the middle of the gap to collect more gems.'
     : stars < 3 ? (crashes ? 'Finish without crashing and with 85% of the gems for the third star.' : 'Collect 85% of the gems for the third star.') : '';
   showCard(title, `<div class="stars">${starHtml(stars)}</div>
     <p><b>${pct}%</b> of the gems (${got} of ${gems.length}) · ${crashes} crash${crashes === 1 ? '' : 'es'}</p>
     ${best && prev ? '<p>New best!</p>' : ''}${tip ? `<p>${tip}</p>` : ''}
     ${next === null ? '<p>That was the last level. Try for three stars everywhere!</p>' : ''}`, [
-    ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: true, fn: () => play(next) }] : []),
-    { label: 'Fly again', primary: next === null, fn: () => play(curLvl) },
+    ...(fit ? [{ label: `Fly again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
+    ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: !fit, fn: () => play(next) }] : []),
+    { label: 'Fly again', primary: next === null && !fit, fn: () => play(curLvl) },
     { label: 'Levels', fn: toMenu },
   ]);
 }
@@ -752,8 +791,15 @@ function step(dt) {
   const n = noteAt(t), i = noteIdx(t);
   const aim = n || notes[i + 1] || notes[i] || notes[0];
   let p = pitch;
-  if (p != null && $('input').value === 'mic' && $('oct').checked) p += 12 * Math.round((aim.midi - p) / 12);
+  if (p != null && $('input').value === 'mic' && $('octFold').checked) p += 12 * Math.round((aim.midi - p) / 12);
   shown = p;
+  // how far from the song you sing, to suggest a better voice setting
+  if (n && pitch != null && $('input').value === 'mic' && t >= safeUntil) {
+    const d = pitch - n.midi;
+    voice.sum += d; voice.n++;
+    voice.ema = voice.n === 1 ? d : voice.ema * 0.985 + d * 0.015;
+    if (!voice.hinted && voice.n > 100 && Math.abs(voice.ema) >= 5) { voice.hinted = true; showHint(); }
+  }
   const [fl, ce] = OPEN();
   if (p != null) {
     silentFor = 0;
@@ -1035,6 +1081,21 @@ function drawKeys(cur) {
       ctx.fillText(noteName(m), safe.l + 5, y + 0.5);
     }
   }
+  if (shown == null || mode !== 'play') return;
+  // where your voice is steering, just ahead of the helicopter; an arrow if it's above or below the cave
+  const above = shown > hi - 0.5, below = shown < lo + 0.5;
+  if (!above && !below) {
+    ctx.fillStyle = '#5ce1e6'; ctx.beginPath(); ctx.arc(heliX() + 30 * hs(), yOf(shown), 3.5, 0, 6.29); ctx.fill();
+    return;
+  }
+  const y = above ? top() + 16 : bottom() - 16, x = heliX() + 62 * hs();
+  ctx.fillStyle = '#5ce1e6';
+  ctx.beginPath();
+  if (above) { ctx.moveTo(x, y - 10); ctx.lineTo(x + 9, y + 3); ctx.lineTo(x - 9, y + 3); }
+  else { ctx.moveTo(x, y + 10); ctx.lineTo(x + 9, y - 3); ctx.lineTo(x - 9, y - 3); }
+  ctx.closePath(); ctx.fill();
+  ctx.font = '800 14px Outfit, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillText(`You: ${noteName(Math.round(shown))} ${above ? '↑' : '↓'}`, x + 16, y);
 }
 function drawLyrics(cur) {
   const n0 = cur || notes[noteIdx(t) + 1] || notes[notes.length - 1];
@@ -1090,7 +1151,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get hull() { return hull; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get hull() { return hull; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
