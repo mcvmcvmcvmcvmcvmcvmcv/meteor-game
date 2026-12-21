@@ -1,6 +1,6 @@
 # Pitch Lane Helicopter
 
-A singing game: your voice flies a helicopter through a cave shaped by a song. Every note of the melody is a gap in the cave at that pitch. Sing higher to climb, lower to dive, and hold the note to fly through.
+A soulslike singing trainer: unforgiving, grindy, and fair. Your voice flies a helicopter through a cave shaped by a song. Every note of the melody is a gap in the cave at that pitch. Sing higher to climb, lower to dive, and hold the note to fly through.
 
 It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the same pitch detection, choir and phone support.
 
@@ -25,7 +25,9 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
   - ★★★ for 85% of the gems with no crashes
 - **Silence:** go quiet and the helicopter hovers for a moment, then sinks. Rests in the song open into wide caverns where you can breathe and land.
 - **Breath meter:** hold **Space** (or the **Breathe** button on a phone) to hold the helicopter where it is while you take a breath. A full meter lasts about one breath (1.5 s). It refills from empty in about 6 s whenever you aren't using it. Once it runs dry you have to let go before it works again. Walls still count while you hover, and gems are only collected while you sing. Pause is on **Esc** or **P**.
-- **Crashes:** touching a wall is a crash. It sends you back to the start of the lyric line, and the reference tone plays its first note. Every two crashes on the same line make the cave there a little wider and more forgiving of timing, so you can always get through. The gems stay just as hard to collect.
+- **Crashes:** touching a wall is a crash. The cave never gets easier, however often you crash. You get better. A crash brings up YOU CRASHED and sends you back to the last **bonfire** you reached, and the reference tone plays its first note.
+- **Bonfires:** checkpoints at the start of the song and then at a line start every 15 s or more of song. Short songs have only the first one, so the whole song has to be sung clean. Reaching a bonfire lights it and refills your breath.
+- **Deaths:** each level card shows its deaths and attempts. The end card shows them too, along with how many times you've cleared the song.
 - **Timing:** with the microphone, the game judges you about 0.1 s behind the music, and draws the cave the same way. A voice, and the pitch detection listening to it, always arrive a moment after the beat. Where one note leads into the next, the walls of both notes stay open for a moment.
 - **Your voice:** sets the song's starting note. The helicopter follows the pitch you really sing, so singing high takes you up to the ceiling. A cyan dot shows where your voice is steering, and an arrow appears if your pitch is above or below the screen. If you keep singing well above or below the song, the game suggests a voice setting that fits, and after a crash it offers to restart the song in your range. **Any octave counts** (in Settings, off by default) moves your pitch into the octave of each note instead.
 - **Choir:** can play guide notes or sing along, as in Pitch Lane. Wear headphones so the mic only hears you.

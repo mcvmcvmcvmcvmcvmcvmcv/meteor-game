@@ -73,6 +73,8 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
 .lvl .num{grid-row:span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#3a2029;color:var(--hit)}
 .lvl .nm{font-weight:800;line-height:1.15}
 .lvl .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim)}
+.lvl .deaths{color:#c86a70;font-variant-numeric:tabular-nums}
+#card p.dim{color:var(--dim);font-size:14px}
 .lvl .stars{color:var(--hit);letter-spacing:1px}
 .lvl .stars .off{color:#5a3242}
 .lvl.done .num{background:var(--hit);color:#2a0c10}
@@ -92,6 +94,14 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
   font-size:32px;font-weight:800;color:var(--bad);text-shadow:0 2px 20px #000;pointer-events:none;opacity:0;transition:opacity .15s}
 #banner small{display:block;font-size:17px;color:var(--ink);font-weight:600}
 #banner.show{opacity:1}
+#banner.died{left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);padding:26px 16px;transition:opacity .9s;
+  background:linear-gradient(90deg,transparent,rgba(8,3,5,.82) 18%,rgba(8,3,5,.82) 82%,transparent);
+  font-family:Georgia,'Times New Roman',serif;font-weight:400;text-transform:uppercase;letter-spacing:.14em;color:#c8242c;
+  font-size:clamp(34px,8vw,68px);text-shadow:0 0 18px rgba(200,36,44,.35)}
+#banner.died small{font-family:Outfit,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-size:16px;color:var(--dim);margin-top:10px}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .4s;
+  font-family:Georgia,'Times New Roman',serif;text-transform:uppercase;letter-spacing:.16em;font-size:22px;color:#ffb35c;text-shadow:0 0 14px rgba(255,140,40,.6)}
+#toast.show{opacity:1}
 #hint{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:max-content;max-width:min(560px,86%);
   padding:8px 14px;border-radius:12px;background:rgba(38,20,28,.94);border:1px solid var(--hit);color:var(--ink);font-size:14px;text-align:center;
   pointer-events:none;opacity:0;transition:opacity .25s}
@@ -112,7 +122,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
     <button id="pauseBtn" type="button" aria-label="Pause"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
     <div id="lvlName"></div>
     <div class="hstat" title="Gems: sing the middle of each note to collect them">♦ <b id="gems">0</b></div>
-    <div class="hstat" id="crashStat" title="Crashes">✕ <b id="crashes">0</b></div>
+    <div class="hstat" id="crashStat" title="Deaths this flight">☠ <b id="crashes">0</b></div>
     <div class="hstat" id="breathStat" title="Breath: hold Space to hover while you take a breath">
       <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
       <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
@@ -124,6 +134,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
   </button>
   <div id="banner"></div>
   <div id="hint" role="status"></div>
+  <div id="toast" role="status"></div>
 
   <div id="menu">
     <div class="wrap">
@@ -150,7 +161,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hover for a breath. The breath meter refills in a few seconds. Touch a wall and you crash, back to the start of the line. Headphones help when the choir is on.</p>
+      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hover for a breath. The breath meter refills in a few seconds. Touch a wall and you crash, back to the last <b>bonfire</b> you reached. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <ol id="levels"></ol>
     </div>
@@ -308,6 +319,8 @@ $('root').value = 48;
 /* ---------- settings and progress (remembered) ---------- */
 const store = (() => { try { return JSON.parse(localStorage.getItem('pitchheli') || '{}'); } catch { return {}; } })();
 store.progress = store.progress || {};
+store.stats = store.stats || {};
+const stat = song => store.stats[song] || (store.stats[song] = { deaths: 0, attempts: 0, clears: 0 });
 // Progress used to be keyed by level number; it's keyed by song now, so new levels don't shift stars.
 const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace','auld','holy','rover'];
 let moved = false;
@@ -326,8 +339,8 @@ $('setBtn').addEventListener('click', () => {
   $('setBtn').setAttribute('aria-expanded', open);
 });
 $('resetProg').addEventListener('click', () => {
-  showCard('Reset progress?', '<p>This clears the stars and unlocks for every level.</p>', [
-    { label: 'Reset', primary: true, fn: () => { store.progress = {}; persist(); renderLevels(); hideCard(); } },
+  showCard('Reset progress?', '<p>This clears the stars, unlocks and death counts for every level.</p>', [
+    { label: 'Reset', primary: true, fn: () => { store.progress = {}; store.stats = {}; persist(); renderLevels(); hideCard(); } },
     { label: 'Cancel', fn: hideCard },
   ]);
 });
@@ -335,10 +348,11 @@ const unlocked = i => i === 0 || $('unlockAll').checked || !!store.progress[LEVE
 const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map((L, i) => {
-    const p = store.progress[L.song], open = unlocked(i), d = difficulty(i);
+    const p = store.progress[L.song], open = unlocked(i), d = difficulty(i), st = store.stats[L.song];
     return `<li><button class="lvl${p ? ' done' : ''}" type="button" data-i="${i}"${open ? '' : ' disabled'}>
       <span class="num">${i + 1}</span><span class="nm">${L.name}</span>
       <span class="meta"><span title="Difficulty">${'●'.repeat(d)}${'○'.repeat(5 - d)}</span>
+      ${st && st.attempts ? `<span class="deaths" title="Deaths and attempts">☠ ${st.deaths} · ${st.attempts} tr${st.attempts === 1 ? 'y' : 'ies'}</span>` : ''}
       <span class="stars">${open ? (p ? `${p.pct}% ` : '') + starHtml(p ? p.stars : 0) : 'Locked'}</span></span></button></li>`;
   }).join('');
 }
@@ -435,6 +449,8 @@ const LEAD = 3;          // seconds of open cave before the first note
 const RAMP = 0.5;        // walls close in over this long before a note
 const GRACE = 0.25;      // …and finish closing just after it starts (voices and mics lag a little)
 const RESPAWN = 2.4;     // seconds of run-up after a crash
+const BONFIRE_GAP = 15; // seconds of song at least between bonfires (checkpoints)
+let bonfires = [], lit = 0;
 let curLvl = -1, L = null, notes = [], starts = [], lineStart = [], gems = [], lo = 40, hi = 56, tol = 1.5, songEnd = 0;
 function build(li) {
   curLvl = li; L = LEVELS[li];
@@ -453,6 +469,9 @@ function build(li) {
   }
   songEnd = at + 2;
   starts = notes.map(n => n.start);
+  // bonfires: the song's start, then a line start whenever BONFIRE_GAP has passed (not right before the end)
+  bonfires = [notes[0]];
+  for (const n of lineStart) if (n && n.start - bonfires[bonfires.length - 1].start >= BONFIRE_GAP && at - n.start >= 8) bonfires.push(n);
   const ms = notes.map(n => n.midi);
   lo = Math.min(...ms) - 5; hi = Math.max(...ms) + 7;
   while (hi - lo < 18) { lo -= 0.5; hi += 0.5; }
@@ -466,19 +485,14 @@ function build(li) {
   }
 }
 const OPEN = () => [lo + 0.5, hi - 0.5];
-// Every two crashes on a line widen its cave a step, so nobody is stuck forever (gems stay as hard to get).
-let assist = {};
-const ASSIST = [1, 1, 1.4, 1.4, 1.8, 1.8, 2.4, 2.4, 3.2];
-const assistK = line => ASSIST[Math.min(ASSIST.length - 1, assist[line] || 0)];
-const nb = n => { const h = tol * assistK(n.line); return [n.midi - h, n.midi + h]; };
+const nb = n => [n.midi - tol, n.midi + tol];
 const uni = (a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
 const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const lerpB = (a, b, k) => { k = ease(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
 // Give where two notes join: the old note's walls linger into the new note, since the
 // helicopter only gets there after you do (and you a moment after the beat).
-// Crash help stretches these too: after repeated crashes a line forgives later or earlier arrival.
-const before = n => { const d = n.end - n.start; return Math.min(0.5 * d, Math.min(0.16, 0.4 * d) * assistK(n.line)); };
-const after = n => { const d = n.end - n.start; return Math.min(0.9 * d, Math.min(0.22, 0.75 * d) * assistK(n.line)); };
+const before = n => Math.min(0.16, 0.4 * (n.end - n.start));
+const after = n => Math.min(0.22, 0.75 * (n.end - n.start));
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
@@ -491,6 +505,8 @@ function bandAt(time) {
   const i = noteIdx(time), n = notes[i], nx = notes[i + 1], pv = notes[i - 1];
   if (n && time < n.end) {
     let b = nb(n);
+    // a very quick note is a glide between its neighbours: their walls stay open across it
+    if (n.end - n.start < 0.25) { if (joined(pv, n)) b = uni(b, nb(pv)); if (joined(n, nx)) b = uni(b, nb(nx)); }
     if (joined(pv, n)) { if (time < n.start + after(n)) b = uni(b, nb(pv)); }
     else if (time < n.start + GRACE) b = lerpB(OPEN(), b, (time - (n.start - RAMP)) / (RAMP + GRACE));
     if (joined(n, nx)) { if (time > n.end - before(n)) b = uni(b, nb(nx)); }
@@ -537,6 +553,10 @@ function showHint() {
   $('hint').classList.add('show');
   clearTimeout(showHint.timer); showHint.timer = setTimeout(() => $('hint').classList.remove('show'), 7000);
 }
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => $('toast').classList.remove('show'), 1600);
+}
 function useRoot(m) { $('root').value = m; $('root').dispatchEvent(new Event('input')); }
 
 async function play(li) {
@@ -546,11 +566,12 @@ async function play(li) {
   if ($('input').value === 'mic' && !(await startMic())) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
-  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 1; breathLock = false; safeUntil = 0; assist = {};
+  stat(L.song).attempts++; persist();
+  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 1; breathLock = false; safeUntil = 0; lit = 0;
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
-  $('menu').classList.add('hidden'); hideCard(); $('banner').classList.remove('show');
+  $('menu').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
   mode = 'play'; last = performance.now();
   hud(); keepAwake(true);
@@ -559,7 +580,7 @@ async function play(li) {
 function toMenu() {
   mode = 'menu'; stopTone(); dropSinger(); keepAwake(false);
   lo = 40; hi = 56; hm = 48; hv = 0; trail = []; parts = []; curLvl = -1;
-  hideCard(); $('banner').classList.remove('show'); $('hud').classList.add('hidden'); $('breathBtn').classList.add('hidden'); holdIn = false;
+  hideCard(); $('banner').classList.remove('show', 'died'); $('hud').classList.add('hidden'); $('breathBtn').classList.add('hidden'); holdIn = false;
   renderLevels(); $('menu').classList.remove('hidden');
 }
 function pause() {
@@ -574,16 +595,14 @@ function pause() {
 $('pauseBtn').addEventListener('click', pause);
 
 function crash() {
-  crashes++; mode = 'crash'; freeze = 1.4; stopTone(); hushSinger();
+  crashes++; mode = 'crash'; freeze = 2.2; stopTone(); hushSinger();
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
   // blame the note you hit, or in a gap the note coming up
-  const v = vt(), here = noteAt(v) || notes[noteIdx(v) + 1] || notes[notes.length - 1];
-  respawnAt = lineStart[here.line] || notes[0];
-  const k0 = assistK(here.line); assist[here.line] = (assist[here.line] || 0) + 1;
-  const wider = assistK(here.line) > k0;
+  respawnAt = bonfires[lit];
+  const st = stat(L.song); st.deaths++; persist();
   const words = notes.filter(n => n.line === respawnAt.line).map(n => n.lyr).filter(s => s && s !== '_').slice(0, 4);
-  $('banner').innerHTML = `Crashed!<small>Back to “${joinSyl(words)}…”${wider ? '<br>The cave is wider here now.' : ''}</small>`;
-  $('banner').classList.add('show');
+  $('banner').innerHTML = `You crashed<small>Back to the bonfire at “${joinSyl(words)}…”</small>`;
+  $('banner').classList.add('died', 'show');
   hud();
 }
 function respawn() {
@@ -602,7 +621,7 @@ function respawn() {
   t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start; breath = 1; breathLock = false;
   for (const g of gems) if (g.t >= t) g.got = false;
   trail = []; mode = 'play'; last = performance.now();
-  $('banner').classList.remove('show');
+  $('banner').classList.remove('show', 'died');
   if ($('ref').value === 'on') playRef(cp.midi, 0.15);
   hud();
 }
@@ -610,6 +629,7 @@ function finish() {
   mode = 'done'; stopTone(); dropSinger(); keepAwake(false);
   const got = gems.filter(g => g.got).length, pct = Math.round(100 * got / gems.length);
   const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 && crashes === 0 ? 1 : 0);
+  const st = stat(L.song); st.clears++; persist();
   const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
   if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
   const title = stars === 3 ? 'Flawless flight!' : stars === 2 ? 'Smooth flying.' : 'You made it through!';
@@ -619,7 +639,8 @@ function finish() {
     : stars < 2 ? 'Hold each note steady in the middle of the gap to collect more gems.'
     : stars < 3 ? (crashes ? 'Finish without crashing and with 85% of the gems for the third star.' : 'Collect 85% of the gems for the third star.') : '';
   showCard(title, `<div class="stars">${starHtml(stars)}</div>
-    <p><b>${pct}%</b> of the gems (${got} of ${gems.length}) · ${crashes} crash${crashes === 1 ? '' : 'es'}</p>
+    <p><b>${pct}%</b> of the gems (${got} of ${gems.length}) · ☠ ${crashes} this flight</p>
+    <p class="dim">This song: ${st.attempts} attempt${st.attempts === 1 ? '' : 's'}, ☠ ${st.deaths} death${st.deaths === 1 ? '' : 's'}, cleared ${st.clears}×</p>
     ${best && prev ? '<p>New best!</p>' : ''}${tip ? `<p>${tip}</p>` : ''}
     ${next === null ? '<p>That was the last level. Try for three stars everywhere!</p>' : ''}`, [
     ...(fit ? [{ label: `Fly again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
@@ -906,6 +927,7 @@ function step(dt) {
   trail.push({ t: v, m: hm });
   while (trail.length && trail[0].t < v - 3) trail.shift();
   if (Math.random() < dt * 30) parts.push({ x: heliX() - 34 * hs(), y: yOf(hm) - 2, vx: -pps() * 0.6, vy: (Math.random() - 0.5) * 20, life: 0.5, max: 0.5, c: 'rgba(247,233,238,.35)', s: 1.5 });
+  while (lit + 1 < bonfires.length && v >= bonfires[lit + 1].start) { lit++; breath = 1; breathLock = false; toast('Bonfire lit'); }
   if (contact >= CONTACT) crash();
   else if (t >= songEnd) finish();
   hud();
@@ -1104,16 +1126,13 @@ function drawCourse(x0, cur) {
     ctx.fillStyle = g.t < t ? 'rgba(255,209,102,.25)' : '#ffd166';
     ctx.beginPath(); ctx.moveTo(x, y - s * 1.3); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s * 1.3); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill();
   }
-  // checkpoint flags at the start of each line
-  for (const n of lineStart) {
-    if (!n) continue;
-    const x = xOf(n.start - 0.25);
-    if (x < x0 || x > W) continue;
-    const fy = yOf(bandAt(n.start - 0.25)[0]) + halfH();
-    ctx.strokeStyle = '#b89aa6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x, fy - 26); ctx.stroke();
-    ctx.fillStyle = n.line <= (respawnAt ? respawnAt.line : -1) || n.start <= t ? '#5ce1e6' : '#6a3a4c';
-    ctx.beginPath(); ctx.moveTo(x, fy - 26); ctx.lineTo(x + 14, fy - 21); ctx.lineTo(x, fy - 16); ctx.closePath(); ctx.fill();
-  }
+  // bonfires (checkpoints) on the cave floor: lit once you've reached them
+  bonfires.forEach((n, k) => {
+    const x = xOf(n.start - 0.35);
+    if (x < x0 - 20 || x > W + 20) return;
+    const fy = Math.min(bottom(), yOf(bandAt(n.start - 0.35)[0]) + halfH() * 0.6);
+    drawBonfire(x, fy, k <= lit);
+  });
   const fx = xOf(songEnd - 1.2);
   if (fx > x0 && fx < W + 20) {
     const sz = 8;
@@ -1222,12 +1241,29 @@ function drawLyrics(cur) {
     }
   });
 }
+function drawBonfire(x, y, on) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5a3a2c'; ctx.lineWidth = 3.5; // two crossed logs
+  ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 8, y - 5); ctx.moveTo(x + 10, y); ctx.lineTo(x - 8, y - 5); ctx.stroke();
+  ctx.strokeStyle = '#9a8a80'; ctx.lineWidth = 2; // the sword stuck in it
+  ctx.beginPath(); ctx.moveTo(x + 1, y - 3); ctx.lineTo(x - 2, y - 26); ctx.moveTo(x - 6, y - 21); ctx.lineTo(x + 3, y - 22); ctx.stroke();
+  ctx.lineCap = 'butt';
+  if (!on) { ctx.fillStyle = 'rgba(150,120,110,.45)'; ctx.beginPath(); ctx.arc(x, y - 3, 3, 0, 6.29); ctx.fill(); return; }
+  const f = 1 + 0.12 * Math.sin(clock * 13 + x) + 0.08 * Math.sin(clock * 29);
+  const g = ctx.createRadialGradient(x, y - 8, 1, x, y - 8, 34);
+  g.addColorStop(0, 'rgba(255,160,60,.35)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 8, 34, 0, 6.29); ctx.fill();
+  for (const [c, w, h] of [['#ff7a2a', 8, 20], ['#ffd166', 4.5, 12]]) {
+    ctx.fillStyle = c; ctx.beginPath();
+    ctx.moveTo(x, y - h * f); ctx.quadraticCurveTo(x + w, y - h * 0.35, x, y - 1); ctx.quadraticCurveTo(x - w, y - h * 0.35, x, y - h * f); ctx.fill();
+  }
+}
 function drawProgress() {
   const x0 = KBW() + 12, x1 = W - 12 - safe.r, y = hudH + 2;
   ctx.fillStyle = 'rgba(247,233,238,.12)'; rr(x0, y, x1 - x0, 4, 2); ctx.fill();
   ctx.fillStyle = '#5ce1e6'; rr(x0, y, (x1 - x0) * Math.min(1, t / songEnd), 4, 2); ctx.fill();
   ctx.fillStyle = '#f7e9ee';
-  for (const n of lineStart) if (n) ctx.fillRect(x0 + (x1 - x0) * n.start / songEnd - 1, y - 2, 2, 8);
+  bonfires.forEach((n, k) => { ctx.fillStyle = k <= lit ? '#ff9a3c' : '#8a6a74'; ctx.fillRect(x0 + (x1 - x0) * n.start / songEnd - 1.5, y - 3, 3, 10); });
 }
 
 /* ---------- touch / mouse input ---------- */
@@ -1245,7 +1281,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
