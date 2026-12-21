@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>Meteor</title>
+<meta name="claude:search" content="Meteor is a pixel-art singing game: you steer a burning meteor through a dark cave whose gaps follow the notes of a song, gathering pale souls and resting at bonfires. Here it plays with touch or mouse; on its own site you steer by singing into a microphone. Unforgiving, Souls-like difficulty over three levels: Auld lang syne, a do-re-mi scale and Holy, holy, holy. A pitch trainer crossed with a cave-flying arcade game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +70,7 @@ h1 b{color:var(--note);font-weight:400}
 h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;color:var(--dim);letter-spacing:0;margin-top:6px;text-shadow:none}
 .how{margin:14px 0 0;color:var(--dim);font-size:14px;max-width:68ch}
 .how b{color:var(--ink)}
+.hostnote{margin:12px 0 0;padding:10px 12px;border:2px solid #5a4a30;background:rgba(50,34,16,.5);color:var(--hit);font-size:14px;max-width:68ch}
 .tip{display:none;margin:10px 0 0;font-size:13px;color:var(--hit)}
 @media(orientation:portrait) and (max-width:600px){.tip{display:block}}
 #settings{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:0;background:var(--panel)}
@@ -169,6 +171,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
       </div>
       <p class="how">You are a meteor. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the meteor falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills in a few seconds. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
+      <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
       <ol id="levels"></ol>
     </div>
   </div>
@@ -397,17 +400,31 @@ function yin(data, sr) {
 const nativeMic = window.webkit?.messageHandlers?.pitchMic;
 let native = null;
 window.__pitch = (hz, rms) => { if (native) { native.hz = hz; native.rms = rms; native.seq++; } };
-const TOUCH_HINT = 'You can still play with <b>Settings ▸ Input ▸ Touch / mouse</b>.';
-async function startMic() {
+const TOUCH_HINT = 'You can play with touch or the mouse instead (also in <b>Settings ▸ Input</b>).';
+// Some pages may never use the microphone (a sandboxed frame, such as when the game is hosted as a Claude artifact).
+// There the game starts in touch mode and says so.
+const micBlocked = () => !nativeMic && (!!(document.featurePolicy && !document.featurePolicy.allowsFeature('microphone')) || (window.top !== window && 'claude' in window));
+function touchOnly() {
+  if (!micBlocked()) return;
+  $('input').value = 'mouse'; $('hostNote').classList.remove('hidden');
+}
+setTimeout(touchOnly, 0); addEventListener('load', touchOnly);
+let micLevel = 0;
+const micCard = (title, body) => showCard(title, `${body}<p>${TOUCH_HINT}</p>`, [
+  { label: 'Play with touch', primary: true, fn: () => { hideCard(); $('input').value = 'mouse'; $('hostNote').classList.remove('hidden'); play(micLevel); } },
+  { label: 'OK', fn: hideCard },
+]);
+async function startMic(li = 0) {
+  micLevel = li;
   if (analyser || native) return true;
   if (nativeMic) {
     const err = await new Promise(r => { window.__micReady = r; nativeMic.postMessage('start'); });
     if (!err) { native = { hz: 0, rms: 0, seq: 0, used: 0 }; return true; }
-    showCard('Microphone unavailable', `<p>${err === 'denied' ? 'The app doesn\'t have microphone access. Turn it on in the iPhone\'s Settings, then try again.' : 'The microphone couldn\'t be opened.'}</p><p>${TOUCH_HINT}</p>`, [{ label: 'OK', primary: true, fn: hideCard }]);
+    micCard('Microphone unavailable', `<p>${err === 'denied' ? 'The app doesn\'t have microphone access. Turn it on in the iPhone\'s Settings, then try again.' : 'The microphone couldn\'t be opened.'}</p>`);
     return false;
   }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    showCard('Microphone needs HTTPS', `<p>Browsers only open the microphone on secure pages. Open the game from an <b>https://</b> address${location.protocol === 'http:' ? ` instead of <b>${location.host}</b>` : ''}, or from localhost on this computer.</p><p>${TOUCH_HINT}</p>`, [{ label: 'OK', primary: true, fn: hideCard }]);
+    micCard('Microphone needs HTTPS', `<p>Browsers only open the microphone on secure pages. Open the game from an <b>https://</b> address${location.protocol === 'http:' ? ` instead of <b>${location.host}</b>` : ''}, or from localhost on this computer.</p>`);
     return false;
   }
   try {
@@ -423,7 +440,7 @@ async function startMic() {
     return true;
   } catch (e) {
     const blocked = e && e.name === 'NotAllowedError';
-    showCard('Microphone unavailable', `<p>${blocked ? (matchMedia('(pointer:coarse)').matches ? 'Microphone access was blocked. Allow it for this site in your browser\'s settings (on iPhone: the <b>aA</b> menu ▸ Website Settings), then try again.' : 'Microphone access was blocked. Allow it in the browser\'s address bar and try again.') : 'This browser could not open a microphone here.'}</p><p>${TOUCH_HINT}</p>`, [{ label: 'OK', primary: true, fn: hideCard }]);
+    micCard('Microphone unavailable', `<p>${blocked ? (matchMedia('(pointer:coarse)').matches ? 'Microphone access was blocked. Allow it for this site in your browser\'s settings (on iPhone: the <b>aA</b> menu ▸ Website Settings), then try again.' : 'Microphone access was blocked. Allow it in the browser\'s address bar and try again.') : 'This browser could not open a microphone here.'}</p>`);
     return false;
   }
 }
@@ -573,7 +590,7 @@ async function play(li) {
   // Unlock audio inside the tap itself: iOS WebKit ignores resume() once we've awaited the microphone.
   audio = audio || new AudioContext();
   const unlocking = audio.state !== 'running' ? audio.resume() : null;
-  if ($('input').value === 'mic' && !(await startMic())) return;
+  if ($('input').value === 'mic' && !(await startMic(li))) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
   stat(L.song).attempts++; persist();
