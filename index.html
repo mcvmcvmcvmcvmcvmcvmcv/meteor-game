@@ -39,6 +39,16 @@ label.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim
   padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
 #hud>*{pointer-events:auto}
 #pauseBtn{width:44px;padding:0;display:grid;place-items:center}
+.meter{width:84px;height:8px;border-radius:4px;background:#3a2029;overflow:hidden}
+.meter i{display:block;height:100%;width:100%;background:var(--me);transition:background .15s}
+.meter.use i{background:var(--hit)}
+.meter.out i{background:var(--bad)}
+.kbd{font-size:11px;padding:1px 5px;border:1px solid var(--line);border-radius:5px;color:var(--dim)}
+#breathBtn{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-size:13px;font-weight:700;
+  background:rgba(38,20,28,.82);border:2px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#breathBtn.on{border-color:var(--hit);color:var(--hit);background:rgba(60,40,20,.85)}
+@media(hover:none),(pointer:coarse){#breathBtn:not(.hidden){display:flex}}
 #lvlName{flex:1;font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px #000;pointer-events:none}
 .hstat{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);background:rgba(27,15,20,.75);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hstat b{color:var(--ink)}
@@ -89,7 +99,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
 #hint.show{opacity:1}
 
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
-@media(max-width:600px){h1{font-size:24px}.hstat{padding:5px 8px;gap:5px}#lvlName{font-size:15px}#card{padding:18px}}
+@media(max-width:600px){h1{font-size:24px}.hstat{padding:5px 8px;gap:5px}.meter{width:46px}#lvlName{font-size:15px}#card{padding:18px}}
 @media(max-height:500px){#card{padding:14px 18px;max-width:min(640px,100%)}#card .stars{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#banner{transition:none}}
 </style>
@@ -103,7 +113,15 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
     <div id="lvlName"></div>
     <div class="hstat" title="Gems: sing the middle of each note to collect them">♦ <b id="gems">0</b></div>
     <div class="hstat" id="crashStat" title="Crashes">✕ <b id="crashes">0</b></div>
+    <div class="hstat" id="breathStat" title="Breath: hold Space to hover while you take a breath">
+      <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
+      <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
+    </div>
   </div>
+  <button id="breathBtn" type="button" class="hidden" aria-label="Hold to hover while you breathe">
+    <svg width="22" height="19" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
+    <span>Breathe</span>
+  </button>
   <div id="banner"></div>
   <div id="hint" role="status"></div>
 
@@ -132,7 +150,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns. Touch a wall and you crash, back to the start of the line. Headphones help when the choir is on.</p>
+      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hover for a breath. The breath meter refills in a few seconds. Touch a wall and you crash, back to the start of the line. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <ol id="levels"></ol>
     </div>
@@ -496,6 +514,9 @@ function closingAt(time) {
 /* ---------- game state ---------- */
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
+const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
+const BREATH_REFILL = 6;   // …and refills from empty in this long
+let breath = 1, holdIn = false, breathLock = false, hovering = false;
 let hm = 48, hv = 0, silentFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
 let activeTone = null, toneNote = null;
@@ -525,12 +546,12 @@ async function play(li) {
   if ($('input').value === 'mic' && !(await startMic())) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
-  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; safeUntil = 0; assist = {};
+  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 1; breathLock = false; safeUntil = 0; assist = {};
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
   $('menu').classList.add('hidden'); hideCard(); $('banner').classList.remove('show');
-  $('hud').classList.remove('hidden');
+  $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
   mode = 'play'; last = performance.now();
   hud(); keepAwake(true);
   if ($('ref').value === 'on') playRef(notes[0].midi, 0.3);
@@ -538,7 +559,7 @@ async function play(li) {
 function toMenu() {
   mode = 'menu'; stopTone(); dropSinger(); keepAwake(false);
   lo = 40; hi = 56; hm = 48; hv = 0; trail = []; parts = []; curLvl = -1;
-  hideCard(); $('banner').classList.remove('show'); $('hud').classList.add('hidden');
+  hideCard(); $('banner').classList.remove('show'); $('hud').classList.add('hidden'); $('breathBtn').classList.add('hidden'); holdIn = false;
   renderLevels(); $('menu').classList.remove('hidden');
 }
 function pause() {
@@ -578,7 +599,7 @@ function respawn() {
     return;
   }
   const cp = respawnAt;
-  t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start;
+  t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start; breath = 1; breathLock = false;
   for (const g of gems) if (g.t >= t) g.got = false;
   trail = []; mode = 'play'; last = performance.now();
   $('banner').classList.remove('show');
@@ -620,9 +641,18 @@ document.addEventListener('visibilitychange', () => {
   pause();
   if (!native) releaseMic();
 });
+addEventListener('keyup', e => { if (e.code === 'Space') holdIn = false; });
+addEventListener('blur', () => { holdIn = false; });
+{ // the on-screen breath button, for phones
+  const b = $('breathBtn');
+  b.addEventListener('pointerdown', e => { e.preventDefault(); holdIn = true; try { b.setPointerCapture(e.pointerId); } catch {} });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { holdIn = false; });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-  if (e.code === 'Space' || e.code === 'Escape' || e.code === 'KeyP') {
+  if (e.code === 'Space' && (mode === 'play' || mode === 'crash')) { e.preventDefault(); holdIn = true; return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault();
     if (mode === 'play' || mode === 'crash') pause();
     else if (mode === 'paused' && e.code !== 'Escape') $('card').querySelector('button')?.click();
@@ -835,7 +865,16 @@ function step(dt) {
     if (!voice.hinted && voice.n > 100 && Math.abs(voice.ema) >= 5) { voice.hinted = true; showHint(); }
   }
   const [fl, ce] = OPEN();
-  if (p != null) {
+  // holding your breath (Space) keeps the helicopter where it is until the meter runs out;
+  // once it's empty, let go before it works again
+  if (!holdIn) breathLock = false;
+  hovering = holdIn && !breathLock && breath > 0;
+  if (hovering) { breath = Math.max(0, breath - dt / BREATH_HOLD); if (breath === 0) breathLock = true; }
+  else breath = Math.min(1, breath + dt / BREATH_REFILL);
+  if (hovering) {
+    hv *= Math.exp(-dt * 12); hm += hv * dt;
+    silentFor = Math.min(silentFor, 0.15);
+  } else if (p != null) {
     // a voice that starts after a pause puts the helicopter straight at its pitch; while singing it follows smoothly
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
@@ -858,7 +897,7 @@ function step(dt) {
     const y = yOf(hm) + (hm < b[0] ? 12 : -12) * hs();
     for (let k = 0; k < 2; k++) parts.push({ x: heliX() + (Math.random() - 0.3) * 20 * hs(), y, vx: -pps() * 0.5 - Math.random() * 120, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, c: Math.random() < 0.5 ? '#ffd166' : '#ff8a5c', s: 2 });
   } else contact = 0;
-  for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * 0.65) {
+  if (!hovering) for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * 0.65) {
     g.got = true; g.fx = clock;
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28; parts.push({ x: heliX(), y: yOf(g.n.midi), vx: Math.cos(a) * 90 - pps() * 0.3, vy: Math.sin(a) * 90, life: 0.4, max: 0.4, c: '#ffd166', s: 2 }); }
   }
@@ -875,6 +914,10 @@ function hud() {
   if (mode === 'menu') return;
   $('gems').textContent = `${gems.filter(g => g.got).length}/${gems.length}`;
   $('crashes').textContent = crashes;
+  $('breath').style.width = breath * 100 + '%';
+  $('breathM').classList.toggle('use', hovering);
+  $('breathM').classList.toggle('out', breathLock || breath < 0.15);
+  $('breathBtn').classList.toggle('on', hovering);
 }
 function tick(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
@@ -1005,6 +1048,15 @@ function draw() {
   }
   if (mode !== 'crash') {
     const blink = mode === 'play' && t < safeUntil && Math.sin(clock * 22) < -0.2;
+    if (hovering) { // a held breath: a soft cushion of air under the helicopter
+      const hx = heliX(), hy = yOf(hm) + halfH() + 4;
+      ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 3; k++) {
+        const ph = (clock * 2.2 + k / 3) % 1, w = (10 + ph * 22) * hs();
+        ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.ellipse(hx, hy + ph * 10 * hs(), w, w * 0.22, 0, 0, 6.29); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     drawHeli(heliX(), yOf(hm), Math.max(-0.35, Math.min(0.35, -hv * 0.035)) + 0.06, hs(), blink ? 0.35 : 1);
   }
   for (const q of parts) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.c; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
@@ -1193,7 +1245,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
