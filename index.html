@@ -379,7 +379,12 @@ function yin(data, sr) {
   for (let i = 0; i < W; i++) rms += data[i] * data[i];
   rms = Math.sqrt(rms / W);
   level = level * 0.8 + rms * 0.2;
-  if (rms < 0.012) return null;
+  // Starting a note needs a little volume. Once you're singing, a softer voice still counts (a quiet head
+  // voice on a high note was being treated as silence), down to a fifth of how loud you've just been
+  // (never stricter than the old fixed 0.012), so when you stop, a quiet hum in the room doesn't take over.
+  voiceRms = voicing ? Math.max(rms, voiceRms * 0.995) : rms;
+  lastRms = rms;
+  if (rms < (voicing ? Math.max(0.005, Math.min(0.012, voiceRms * 0.2)) : 0.01)) return null;
   for (let tau = 1; tau <= tauMax; tau++) {
     let s = 0;
     for (let i = 0; i < W; i++) { const d = data[i] - data[i + tau]; s += d * d; }
@@ -463,13 +468,32 @@ function readPitch() {
     analyser.getFloatTimeDomainData(buf);
     f = yin(buf, audio.sampleRate);
   }
-  if (!f) { if (++unvoiced > 3) recent = []; return recent.length ? median(recent) : null; }
-  unvoiced = 0;
-  recent.push(69 + 12 * Math.log2(f / 440));
+  if (!f) { if (++unvoiced > 3) { recent = []; voicing = false; } return recent.length ? median(recent) : null; }
+  const raw = 69 + 12 * Math.log2(f / 440);
+  // a big drop while the sound suddenly gets much quieter is you stopping, with the room (a hum) left over
+  if (!native && voicing && recent.length >= 3 && raw < median(recent) - 7 && lastRms < voiceRms * 0.5) {
+    if (++unvoiced > 3) { recent = []; voicing = false; }
+    return recent.length ? median(recent) : null;
+  }
+  unvoiced = 0; voicing = true;
+  const m = acceptPitch(raw); // may start recent afresh, so push after
+  recent.push(m);
   if (recent.length > 5) recent.shift();
   return median(recent);
 }
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+// A reading that suddenly lands about an octave below what you're singing is nearly always the detector
+// slipping (a crack, a strained or breathy high note), not you: fold it back up to your octave, unless it
+// stays there for OCTAVE_HOLD readings in a row (about 0.13 s), which makes it a real leap down.
+const OCTAVE_HOLD = 8;
+let voicing = false, voiceRms = 0, lastRms = 0, octaveOff = 0;
+function acceptPitch(m) {
+  if (recent.length < 3) { octaveOff = 0; return m; }
+  const d = m - median(recent), oct = Math.round(d / 12);
+  if (oct >= 0 || Math.abs(d - 12 * oct) > 2) { octaveOff = 0; return m; } // only slips downward are folded
+  if (++octaveOff < OCTAVE_HOLD) return m - 12 * oct;
+  recent = []; octaveOff = 0; return m;
+}
 
 /* ---------- the cave: built from the song ---------- */
 const LEAD = 3;          // seconds of open cave before the first note
