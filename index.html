@@ -589,6 +589,9 @@ let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 // Going quiet (a breath, a consonant): float this long, then fall, speeding up by QUIET_FALL semitones/s each second.
 // From mid-gap that's about 1.1 s of silence before the floor on Auld lang syne: room for a quick breath, not a full one.
 const QUIET_FLOAT = 0.5, QUIET_FALL = 4;
+// The meteor's top speed up or down, in semitones per second: fast enough to make the biggest leap in a
+// song (9 semitones) in a quarter of a second, but it travels there; it never jumps.
+let MAX_SPEED = 36;
 const SOUL_REACH = 0.45; // a soul is gathered within this share of the wall distance from the note
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
@@ -959,11 +962,13 @@ function step(dt) {
     hv *= Math.exp(-dt * 12); hm += hv * dt;
     silentFor = Math.min(silentFor, 0.15);
   } else if (p != null) {
-    // a voice that starts after a pause puts the meteor straight at its pitch; while singing it follows smoothly
+    // a voice that starts after a pause sends the meteor straight toward its pitch; while singing it
+    // follows smoothly. Either way it moves no faster than MAX_SPEED.
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
-    const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
-    hv = k === 1 ? 0 : (nm - hm) / dt; hm = nm;
+    const want = (Math.max(fl, Math.min(ce, p)) - hm) * k, cap = MAX_SPEED * dt;
+    const nm = hm + Math.max(-cap, Math.min(cap, want));
+    hv = (nm - hm) / Math.max(dt, 1e-3); hm = nm;
   } else {
     silentFor += dt; // hover a moment, then sink (but not during the run-up after a crash)
     hv = silentFor > QUIET_FLOAT && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - QUIET_FALL * dt) : hv * Math.exp(-dt * 10);
@@ -1437,7 +1442,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, get pitch() { return pitch; }, get analyser() { return analyser; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, get pitch() { return pitch; }, set maxSpeed(v) { MAX_SPEED = v; }, get analyser() { return analyser; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
