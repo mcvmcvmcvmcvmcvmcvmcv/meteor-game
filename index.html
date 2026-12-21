@@ -42,7 +42,9 @@ label.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim
 #hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;pointer-events:none;
   padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
 #hud>*{pointer-events:auto}
-#pauseBtn{width:44px;padding:0;display:grid;place-items:center}
+#pauseBtn,.fsBtn{width:44px;padding:0;display:grid;place-items:center}
+.fsBtn .fsOff,.fs .fsBtn .fsOn{display:none}
+.fs .fsBtn .fsOff{display:inline}
 .meter{width:84px;height:8px;border-radius:0;background:#2a2026;overflow:hidden}
 .meter{position:relative;border:1px solid #4a3a3a}
 .meter::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(11,8,12,.9) 7px 8px)}
@@ -143,6 +145,7 @@ h1 b{color:var(--note);font-weight:400}
       <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
       <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
     </div>
+    <button class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
   </div>
   <button id="breathBtn" type="button" class="hidden" aria-label="Breathe">
     <svg width="22" height="19" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
@@ -158,6 +161,7 @@ h1 b{color:var(--note);font-weight:400}
         <h1><b>Meteor</b></h1>
         <label class="ctl">Your voice <select id="root"></select></label>
         <button id="setBtn" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+        <button class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
       </div>
       <div id="settings" class="hidden">
         <label class="ctl">Input
@@ -780,6 +784,7 @@ addEventListener('keydown', e => {
     if (mode === 'play' || mode === 'crash') pause();
     else if (mode === 'paused' && e.code !== 'Escape') $('card').querySelector('button')?.click();
   }
+  if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey && fsOK) { e.preventDefault(); toggleFullscreen(); }
   if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey && mode === 'play') hear();
 });
 
@@ -1476,6 +1481,29 @@ cv.addEventListener('pointercancel', () => { pressed = false; mouseMidi = null; 
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseMidi = null; });
 
 renderLevels();
+
+/* ---------- full screen (button in the menu and the HUD, or F) ---------- */
+// iPhone Safari has no full screen for pages (iPads and other browsers do), so there the buttons stay hidden;
+// adding the game to the Home Screen gives an iPhone the whole screen instead.
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function toggleFullscreen() {
+  const d = document.documentElement;
+  try {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); }
+  } catch {}
+}
+function fsChanged() {
+  const on = !!fsEl();
+  document.body.classList.toggle('fs', on);
+  document.querySelectorAll('.fsBtn').forEach(b => b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'));
+}
+if (fsOK) {
+  document.querySelectorAll('.fsBtn').forEach(b => { b.classList.remove('hidden'); b.addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); }); });
+  document.addEventListener('fullscreenchange', fsChanged);
+  document.addEventListener('webkitfullscreenchange', fsChanged);
+}
 
 /* ---------- opening screen: pick your range (every time the game opens) ---------- */
 // Each choice sets the starting note; the notes shown are the lowest and highest you'd sing in the songs on show.
