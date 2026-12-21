@@ -379,12 +379,7 @@ function yin(data, sr) {
   for (let i = 0; i < W; i++) rms += data[i] * data[i];
   rms = Math.sqrt(rms / W);
   level = level * 0.8 + rms * 0.2;
-  // Starting a note needs a little volume. Once you're singing, a softer voice still counts (a quiet head
-  // voice on a high note was being treated as silence), down to a fifth of how loud you've just been
-  // (never stricter than the old fixed 0.012), so when you stop, a quiet hum in the room doesn't take over.
-  voiceRms = voicing ? Math.max(rms, voiceRms * 0.995) : rms;
-  lastRms = rms;
-  if (rms < (voicing ? Math.max(0.005, Math.min(0.012, voiceRms * 0.2)) : 0.01)) return null;
+  if (rms < 0.012) return null;
   for (let tau = 1; tau <= tauMax; tau++) {
     let s = 0;
     for (let i = 0; i < W; i++) { const d = data[i] - data[i + tau]; s += d * d; }
@@ -438,12 +433,7 @@ async function startMic(li = 0) {
     const src = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
-    // A gentle low-pass in front of the pitch detector: sung notes stay under ~1 kHz, while breath noise
-    // and sibilants ("s", "t") are mostly above it. With breathy test voices this turned every missed
-    // reading into a correct one; a steeper filter rescued a few more but started reading wrong notes.
-    const lowpass = audio.createBiquadFilter();
-    lowpass.type = 'lowpass'; lowpass.frequency.value = LOWPASS_HZ; lowpass.Q.value = 0.707;
-    src.connect(lowpass); lowpass.connect(analyser);
+    src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
     yinD = new Float32Array(analyser.fftSize);
     yinC = new Float32Array(analyser.fftSize);
@@ -473,33 +463,13 @@ function readPitch() {
     analyser.getFloatTimeDomainData(buf);
     f = yin(buf, audio.sampleRate);
   }
-  if (!f) { if (++unvoiced > 3) { recent = []; voicing = false; } return recent.length ? median(recent) : null; }
-  const raw = 69 + 12 * Math.log2(f / 440);
-  // a big drop while the sound suddenly gets much quieter is you stopping, with the room (a hum) left over
-  if (!native && voicing && recent.length >= 3 && raw < median(recent) - 7 && lastRms < voiceRms * 0.5) {
-    if (++unvoiced > 3) { recent = []; voicing = false; }
-    return recent.length ? median(recent) : null;
-  }
-  unvoiced = 0; voicing = true;
-  const m = acceptPitch(raw); // may start recent afresh, so push after
-  recent.push(m);
+  if (!f) { if (++unvoiced > 3) recent = []; return recent.length ? median(recent) : null; }
+  unvoiced = 0;
+  recent.push(69 + 12 * Math.log2(f / 440));
   if (recent.length > 5) recent.shift();
   return median(recent);
 }
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
-// A reading that suddenly lands about an octave below what you're singing is nearly always the detector
-// slipping (a crack, a strained or breathy high note), not you: fold it back up to your octave, unless it
-// stays there for OCTAVE_HOLD readings in a row (about 0.13 s), which makes it a real leap down.
-const OCTAVE_HOLD = 8;
-const LOWPASS_HZ = 1500; // the mic is low-pass filtered here before pitch detection
-let voicing = false, voiceRms = 0, lastRms = 0, octaveOff = 0;
-function acceptPitch(m) {
-  if (recent.length < 3) { octaveOff = 0; return m; }
-  const d = m - median(recent), oct = Math.round(d / 12);
-  if (oct >= 0 || Math.abs(d - 12 * oct) > 2) { octaveOff = 0; return m; } // only slips downward are folded
-  if (++octaveOff < OCTAVE_HOLD) return m - 12 * oct;
-  recent = []; octaveOff = 0; return m;
-}
 
 /* ---------- the cave: built from the song ---------- */
 const LEAD = 3;          // seconds of open cave before the first note
@@ -589,9 +559,6 @@ let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 // Going quiet (a breath, a consonant): float this long, then fall, speeding up by QUIET_FALL semitones/s each second.
 // From mid-gap that's about 1.1 s of silence before the floor on Auld lang syne: room for a quick breath, not a full one.
 const QUIET_FLOAT = 0.5, QUIET_FALL = 4;
-// The meteor's top speed up or down, in semitones per second: fast enough to make the biggest leap in a
-// song (9 semitones) in a quarter of a second, but it travels there; it never jumps.
-let MAX_SPEED = 36;
 const SOUL_REACH = 0.45; // a soul is gathered within this share of the wall distance from the note
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
@@ -962,13 +929,11 @@ function step(dt) {
     hv *= Math.exp(-dt * 12); hm += hv * dt;
     silentFor = Math.min(silentFor, 0.15);
   } else if (p != null) {
-    // a voice that starts after a pause sends the meteor straight toward its pitch; while singing it
-    // follows smoothly. Either way it moves no faster than MAX_SPEED.
+    // a voice that starts after a pause puts the meteor straight at its pitch; while singing it follows smoothly
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
-    const want = (Math.max(fl, Math.min(ce, p)) - hm) * k, cap = MAX_SPEED * dt;
-    const nm = hm + Math.max(-cap, Math.min(cap, want));
-    hv = (nm - hm) / Math.max(dt, 1e-3); hm = nm;
+    const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
+    hv = k === 1 ? 0 : (nm - hm) / dt; hm = nm;
   } else {
     silentFor += dt; // hover a moment, then sink (but not during the run-up after a crash)
     hv = silentFor > QUIET_FLOAT && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - QUIET_FALL * dt) : hv * Math.exp(-dt * 10);
@@ -1442,7 +1407,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, get pitch() { return pitch; }, set maxSpeed(v) { MAX_SPEED = v; }, get analyser() { return analyser; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
