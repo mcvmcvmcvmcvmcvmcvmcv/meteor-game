@@ -8,6 +8,8 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 ## How it plays
 
+The game itself explains nothing: the menu is just the title, the levels and Settings, and dying only says **Extinguished**. This section is the only place the rules are written down.
+
 - **Levels:** for now only two levels are shown, and both start unlocked:
   1. Auld lang syne
   2. Auld lang syne 4x (the same song sung four times through with no break, so about four times as long)

@@ -67,12 +67,7 @@ label.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
 h1{margin:0 auto 0 0;font-family:var(--gothic);font-size:52px;font-weight:400;letter-spacing:.01em;line-height:.95;color:var(--ink);text-shadow:3px 3px 0 #000}
 h1 b{color:var(--note);font-weight:400}
-h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;color:var(--dim);letter-spacing:0;margin-top:6px;text-shadow:none}
-.how{margin:14px 0 0;color:var(--dim);font-size:14px;max-width:68ch}
-.how b{color:var(--ink)}
 .hostnote{margin:12px 0 0;padding:10px 12px;border:2px solid #5a4a30;background:rgba(50,34,16,.5);color:var(--hit);font-size:14px;max-width:68ch}
-.tip{display:none;margin:10px 0 0;font-size:13px;color:var(--hit)}
-@media(orientation:portrait) and (max-width:600px){.tip{display:block}}
 #settings{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:0;background:var(--panel)}
 #settings .sep{flex-basis:100%;height:0}
 #levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin:16px 0 0;padding:0;list-style:none}
@@ -106,7 +101,6 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   background:linear-gradient(90deg,transparent,rgba(8,3,5,.82) 18%,rgba(8,3,5,.82) 82%,transparent);
   font-family:var(--gothic);font-weight:400;letter-spacing:.04em;color:#c8242c;
   font-size:clamp(48px,11vw,104px);line-height:1;text-shadow:4px 4px 0 #000}
-#banner.died small{font-family:var(--px);text-transform:none;letter-spacing:0;font-size:16px;color:var(--dim);margin-top:10px}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .4s;
   font-family:var(--gothic);letter-spacing:.06em;font-size:40px;color:#ffb347;text-shadow:3px 3px 0 #000}
 #toast.show{opacity:1}
@@ -129,14 +123,14 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   <div id="hud" class="hidden">
     <button id="pauseBtn" type="button" aria-label="Pause"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
     <div id="lvlName"></div>
-    <div class="hstat" title="Souls: sing the middle of each note to gather them">✦ <b id="gems">0</b></div>
-    <div class="hstat" id="crashStat" title="Deaths this run">☠ <b id="crashes">0</b></div>
-    <div class="hstat" id="breathStat" title="Breath: hold Space to hover while you take a breath">
+    <div class="hstat" title="Souls">✦ <b id="gems">0</b></div>
+    <div class="hstat" id="crashStat" title="Deaths">☠ <b id="crashes">0</b></div>
+    <div class="hstat" id="breathStat" title="Breath">
       <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
       <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
     </div>
   </div>
-  <button id="breathBtn" type="button" class="hidden" aria-label="Hold to hover while you breathe">
+  <button id="breathBtn" type="button" class="hidden" aria-label="Breathe">
     <svg width="22" height="19" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
     <span>Breathe</span>
   </button>
@@ -147,7 +141,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
   <div id="menu">
     <div class="wrap">
       <div class="top">
-        <h1><b>Meteor</b><small>Steer a falling star through a cave shaped by a song. Only your voice keeps it burning.</small></h1>
+        <h1><b>Meteor</b></h1>
         <label class="ctl">Your voice <select id="root"></select></label>
         <button id="setBtn" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
       </div>
@@ -169,8 +163,6 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">You are a meteor. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the meteor falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills slowly. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
-      <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
       <ol id="levels"></ol>
     </div>
@@ -636,8 +628,7 @@ function crash() {
   // blame the note you hit, or in a gap the note coming up
   respawnAt = bonfires[lit];
   const st = stat(L.song); st.deaths++; persist();
-  const words = notes.filter(n => n.line === respawnAt.line).map(n => n.lyr).filter(s => s && s !== '_').slice(0, 4);
-  $('banner').innerHTML = `Extinguished<small>You wake at the bonfire by “${joinSyl(words)}…”</small>`;
+  $('banner').textContent = 'Extinguished';
   $('banner').classList.add('died', 'show');
   hud();
 }
@@ -673,13 +664,12 @@ function finish() {
   const next = curLvl + 1 < LEVELS.length ? curLvl + 1 : null;
   const fit = suggestRoot();
   const tip = fit ? `You sang about ${Math.abs(fit.off)} semitone${Math.abs(fit.off) === 1 ? '' : 's'} ${fit.off > 0 ? 'higher' : 'lower'} than this key. Sing it in your own range with <b>Your voice: ${voiceName(fit.to)}</b>.`
-    : stars < 2 ? 'Hold each note steady in the middle of the gap to gather more souls.'
-    : stars < 3 ? (crashes ? 'Finish without dying and with 85% of the souls for the third star.' : 'Gather 85% of the souls for the third star.') : '';
+    : '';
   showCard(title, `<div class="stars">${starHtml(stars)}</div>
     <p><b>${pct}%</b> of the souls (${got} of ${gems.length}) · ☠ ${crashes} this run</p>
     <p class="dim">This song: ${st.attempts} attempt${st.attempts === 1 ? '' : 's'}, ☠ ${st.deaths} death${st.deaths === 1 ? '' : 's'}, cleared ${st.clears}×</p>
     ${best && prev ? '<p>New best!</p>' : ''}${tip ? `<p>${tip}</p>` : ''}
-    ${next === null ? '<p>That was the last level. Try for three stars everywhere!</p>' : ''}`, [
+`, [
     ...(fit ? [{ label: `Try again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
     ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: !fit, fn: () => play(next) }] : []),
     { label: 'Try again', primary: next === null && !fit, fn: () => play(curLvl) },
