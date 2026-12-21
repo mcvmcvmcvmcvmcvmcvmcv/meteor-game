@@ -169,7 +169,7 @@ h1 small{display:block;font-family:var(--px);font-size:14px;font-weight:500;colo
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">You are a meteor. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the meteor falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills in a few seconds. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
+      <p class="how">You are a meteor. Sing <b>higher</b> to rise and <b>lower</b> to sink. Each note is a gap in the cave: hold the note to drift through it and gather the <b>✦ souls</b> in the middle. Go quiet and the meteor falls, so breathe in the open caverns, or hold <b>Space</b> (<b>Breathe</b> on a phone) to hang still for one breath. The breath meter refills slowly. Touch a wall and you are extinguished, and wake at the last <b>bonfire</b> you lit. The cave never gets easier; you get better. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
       <ol id="levels"></ol>
@@ -558,7 +558,7 @@ function closingAt(time) {
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
-const BREATH_REFILL = 6;   // …and refills from empty in this long
+const BREATH_REFILL = 12;  // …and refills from empty in this long
 let breath = 0, holdIn = false, breathLock = false, hovering = false;
 let hm = 48, hv = 0, silentFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
