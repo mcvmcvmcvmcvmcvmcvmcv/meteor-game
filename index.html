@@ -544,12 +544,6 @@ function bandAt(time) {
   if (n && time < n.end + 0.1) { const o = lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)); b = b ? uni(b, o) : o; }
   return b || OPEN();
 }
-// Walls closing in ahead of a note (after a long rest) push the meteor along instead of wrecking it.
-function closingAt(time) {
-  const i = noteIdx(time), n = notes[i], nx = notes[i + 1];
-  if (n && time < n.end) return !joined(notes[i - 1], n) && time < n.start + GRACE;
-  return !!nx && !joined(n, nx) && time > nx.start - RAMP;
-}
 
 /* ---------- game state ---------- */
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
@@ -936,7 +930,7 @@ function step(dt) {
   }
   hm = Math.max(fl, Math.min(ce, hm));
   let b = bandAt(v);
-  if (closingAt(v)) hm = Math.max(b[0], Math.min(b[1], hm));
+  // walls closing in ahead of a note don't push you into the gap: be there already, or burn out
   const off = hm < b[0] ? b[0] - hm : hm > b[1] ? hm - b[1] : 0;
   inTolNow = !!nv && off === 0;
   scraping = off > 0 && v >= safeUntil;
