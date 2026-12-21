@@ -438,7 +438,12 @@ async function startMic(li = 0) {
     const src = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
-    src.connect(analyser);
+    // A gentle low-pass in front of the pitch detector: sung notes stay under ~1 kHz, while breath noise
+    // and sibilants ("s", "t") are mostly above it. With breathy test voices this turned every missed
+    // reading into a correct one; a steeper filter rescued a few more but started reading wrong notes.
+    const lowpass = audio.createBiquadFilter();
+    lowpass.type = 'lowpass'; lowpass.frequency.value = LOWPASS_HZ; lowpass.Q.value = 0.707;
+    src.connect(lowpass); lowpass.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
     yinD = new Float32Array(analyser.fftSize);
     yinC = new Float32Array(analyser.fftSize);
@@ -486,6 +491,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 // slipping (a crack, a strained or breathy high note), not you: fold it back up to your octave, unless it
 // stays there for OCTAVE_HOLD readings in a row (about 0.13 s), which makes it a real leap down.
 const OCTAVE_HOLD = 8;
+const LOWPASS_HZ = 1500; // the mic is low-pass filtered here before pitch detection
 let voicing = false, voiceRms = 0, lastRms = 0, octaveOff = 0;
 function acceptPitch(m) {
   if (recent.length < 3) { octaveOff = 0; return m; }
@@ -1431,7 +1437,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, get pitch() { return pitch; }, get analyser() { return analyser; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
