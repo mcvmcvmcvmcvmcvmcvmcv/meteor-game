@@ -17,7 +17,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
 
   The other songs are still in the game, just hidden: Do re mi, Holy holy holy, Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
 
-  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to also see Do re mi and Holy holy holy after the two Auld lang syne levels, all four unlocked. `SONGBOOK_EXTRA` in `index.html` picks those songs. The range screen then shows the notes across all four. Progress is saved per song, so it carries over between the two addresses.
+  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to also see Do re mi, Holy holy holy and Ode to joy (the choral melody from Beethoven's Ninth, sung to Schiller's German words) after the two Auld lang syne levels, all five unlocked. `SONGBOOK_EXTRA` in `index.html` picks those songs. The range screen then shows the notes across all five. Progress is saved per song, so it carries over between the two addresses.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls

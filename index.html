@@ -296,6 +296,16 @@ const SONGS = {
     [14,1,"we'll"],[12,1.5,"tak'"],[9,.5,'a'],[9,1,'cup'],[5,1,"o'"],[7,1.5,'kind-'],[5,.5,'ness'],[7,1,'yet,'],[9,1,'for'],
     [5,1.5,'auld'],[2,.5,'_'],[2,1,'lang'],[0,1,'_'],[5,3,'syne.',1],
   ],
+  ode: [ // "Ode to Joy", the choral melody from Beethoven's Ninth Symphony (1824); words Friedrich Schiller 1785, first verse. In D, low A at 0.
+    [9,1,'Freu-'],[9,1,'de,'],[10,1,'schö-'],[12,1,'ner'],[12,1,'Göt-'],[10,1,'ter-'],[9,1,'fun-'],[7,1,'ken,',1],
+    [5,1,'Toch-'],[5,1,'ter'],[7,1,'aus'],[9,1,'E-'],[9,1.5,'ly-'],[7,.5,'si-'],[7,2,'um,',1],
+    [9,1,'wir'],[9,1,'be-'],[10,1,'tre-'],[12,1,'ten'],[12,1,'feu-'],[10,1,'er-'],[9,1,'trun-'],[7,1,'ken,',1],
+    [5,1,'Himm-'],[5,1,'li-'],[7,1,'sche,'],[9,1,'dein'],[7,1.5,'Hei-'],[5,.5,'lig-'],[5,2,'tum!',1],
+    [7,1,'Dei-'],[7,1,'ne'],[9,1,'Zau-'],[5,1,'ber'],[7,1,'bin-'],[9,.5,'den'],[10,.5,'_'],[9,1,'wie-'],[5,1,'der,',1],
+    [7,1,'was'],[9,.5,'die'],[10,.5,'_'],[9,1,'Mo-'],[7,1,'de'],[5,1,'streng'],[7,1,'ge-'],[0,1,'teilt;',1],
+    [9,2,'al-'],[9,1,'le'],[10,1,'Men-'],[12,1,'schen'],[12,1,'wer-'],[10,1,'den'],[9,1,'Brü-'],[7,1,'der,',1],
+    [5,1,'wo'],[5,1,'dein'],[7,1,'sanf-'],[9,1,'ter'],[7,1.5,'Flü-'],[5,.5,'gel'],[5,2,'weilt.',1],
+  ],
   holy: [ // NICAEA, J. B. Dykes 1861; words Reginald Heber 1826
     [0,1,'Ho-'],[0,1,'ly,'],[4,1,'ho-'],[4,1,'ly,'],[7,2,'ho-'],[7,2,'ly!'],
     [9,2,'Lord'],[9,1,'God'],[9,1,'Al-'],[7,2,'migh-'],[4,2,'ty!',1],
@@ -335,6 +345,7 @@ SONGS.auld4 = [].concat(SONGS.auld, SONGS.auld, SONGS.auld, SONGS.auld);
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
+  { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
   { song: 'grace',       name: 'Amazing grace',           tempo: 76,  tol: 90 },
@@ -352,7 +363,7 @@ const ALL_LEVELS = [
 // The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
 const SHOWN = ['auld', 'auld4'];
-const SONGBOOK_EXTRA = ['scale', 'holy'];
+const SONGBOOK_EXTRA = ['scale', 'holy', 'ode'];
 const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
