@@ -302,6 +302,9 @@ const SONGS = {
   ],
 };
 
+// Auld lang syne sung four times through, with no break: the same cave, four times as long.
+SONGS.auld4 = [].concat(SONGS.auld, SONGS.auld, SONGS.auld, SONGS.auld);
+
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
@@ -313,12 +316,13 @@ const ALL_LEVELS = [
   { song: 'fount',       name: 'Come, Thou fount',        tempo: 84,  tol: 80 },
   { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
   { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
+  { song: 'auld4',       name: 'Auld lang syne 4x',       tempo: 80,  tol: 75 },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
 ];
 // Only these songs are shown for now, in this order; the rest are hidden, not deleted.
-const SHOWN = ['auld', 'scale', 'holy'];
+const SHOWN = ['auld', 'auld4'];
 const LEVELS = SHOWN.map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = 2; // levels unlocked without beating the one before
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));

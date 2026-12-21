@@ -8,12 +8,11 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 
 ## How it plays
 
-- **Levels:** for now only three levels are shown. The first two start unlocked, and beating a level unlocks the next:
+- **Levels:** for now only two levels are shown, and both start unlocked:
   1. Auld lang syne
-  2. Do re mi (the major scale, sung in solfège: down from the top do, then back up)
-  3. Holy, holy, holy (unlocked by beating Do re mi)
+  2. Auld lang syne 4x (the same song sung four times through with no break, so about four times as long)
 
-  The other nine songs are still in the game, just hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
+  The other songs are still in the game, just hidden: Do re mi, Holy holy holy, Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls
