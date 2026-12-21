@@ -145,7 +145,7 @@ h1 b{color:var(--note);font-weight:400}
       <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
       <span class="meter" id="breathM"><i id="breath"></i></span><span class="kbd">Space</span>
     </div>
-    <button class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
+    <button id="fsHud" class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
   </div>
   <button id="breathBtn" type="button" class="hidden" aria-label="Breathe">
     <svg width="22" height="19" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4h8.5a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1 8h11.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1 12h5"/></svg>
@@ -161,7 +161,7 @@ h1 b{color:var(--note);font-weight:400}
         <h1><b>Meteor</b></h1>
         <label class="ctl">Your voice <select id="root"></select></label>
         <button id="setBtn" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
-        <button class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
+        <button id="fsMenu" class="fsBtn hidden" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><g class="fsOn"><rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/></g><g class="fsOff"><rect x="4" y="1" width="2" height="5"/><rect x="1" y="4" width="5" height="2"/><rect x="10" y="1" width="2" height="5"/><rect x="10" y="4" width="5" height="2"/><rect x="4" y="10" width="2" height="5"/><rect x="1" y="10" width="5" height="2"/><rect x="10" y="10" width="2" height="5"/><rect x="10" y="10" width="5" height="2"/></g></svg></button>
       </div>
       <div id="settings" class="hidden">
         <label class="ctl">Input
@@ -1483,8 +1483,8 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 renderLevels();
 
 /* ---------- full screen (button in the menu and the HUD, or F) ---------- */
-// iPhone Safari has no full screen for pages (iPads and other browsers do), so there the buttons stay hidden;
-// adding the game to the Home Screen gives an iPhone the whole screen instead.
+// iPhone Safari has no full screen for pages (iPads and other browsers do). There the menu's button says how
+// to get it anyway: added to the Home Screen, the game opens on its own without Safari's bars.
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function toggleFullscreen() {
@@ -1499,10 +1499,16 @@ function fsChanged() {
   document.body.classList.toggle('fs', on);
   document.querySelectorAll('.fsBtn').forEach(b => b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'));
 }
+const standalone = !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 if (fsOK) {
   document.querySelectorAll('.fsBtn').forEach(b => { b.classList.remove('hidden'); b.addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); }); });
   document.addEventListener('fullscreenchange', fsChanged);
   document.addEventListener('webkitfullscreenchange', fsChanged);
+} else if (!standalone && /iPhone|iPod/.test(navigator.userAgent)) {
+  const b = $('fsMenu');
+  b.classList.remove('hidden');
+  b.addEventListener('click', () => showCard('Full Screen', `<p>On iPhone, tap <b>Share</b> <svg width="14" height="17" viewBox="0 0 14 17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-2px"><path d="M7 11V1.5M3.5 5 7 1.5 10.5 5"/><path d="M4.5 7.5H1.5v8h11v-8h-3"/></svg> in Safari, then <b>Add to Home Screen</b>.</p>
+    <p>Open Meteor from its icon and it fills the screen.</p>`, [{ label: 'OK', primary: true, fn: hideCard }]));
 }
 
 /* ---------- opening screen: pick your range (every time the game opens) ---------- */
