@@ -349,11 +349,11 @@ const ALL_LEVELS = [
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
 ];
 // Only these songs are shown for now, in this order; the rest are hidden, not deleted.
-// The ?songbook address shows every song after these, all unlocked.
+// The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
 const SHOWN = ['auld', 'auld4'];
-const LEVELS = SHOWN.map(k => ALL_LEVELS.find(l => l.song === k))
-  .concat(SONGBOOK ? ALL_LEVELS.filter(l => !SHOWN.includes(l.song)) : []);
+const SONGBOOK_EXTRA = ['scale', 'holy'];
+const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
 
