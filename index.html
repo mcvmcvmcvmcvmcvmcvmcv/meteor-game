@@ -556,6 +556,9 @@ function closingAt(time) {
 
 /* ---------- game state ---------- */
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
+// Going quiet (a breath, a consonant): float this long, then fall, speeding up by QUIET_FALL semitones/s each second.
+// From mid-gap that's about 1.1 s of silence before the floor on Auld lang syne: room for a quick breath, not a full one.
+const QUIET_FLOAT = 0.5, QUIET_FALL = 4;
 const SOUL_REACH = 0.45; // a soul is gathered within this share of the wall distance from the note
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
@@ -933,7 +936,7 @@ function step(dt) {
     hv = k === 1 ? 0 : (nm - hm) / dt; hm = nm;
   } else {
     silentFor += dt; // hover a moment, then sink (but not during the run-up after a crash)
-    hv = silentFor > 0.3 && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - 7 * dt) : hv * Math.exp(-dt * 10);
+    hv = silentFor > QUIET_FLOAT && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - QUIET_FALL * dt) : hv * Math.exp(-dt * 10);
     hm += hv * dt;
   }
   hm = Math.max(fl, Math.min(ce, hm));
