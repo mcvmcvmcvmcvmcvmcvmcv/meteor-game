@@ -42,9 +42,6 @@ label.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim
 #lvlName{flex:1;font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px #000;pointer-events:none}
 .hstat{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);background:rgba(27,15,20,.75);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hstat b{color:var(--ink)}
-.meter{width:84px;height:8px;border-radius:4px;background:#3a2029;overflow:hidden}
-.meter i{display:block;height:100%;width:100%;background:var(--me)}
-.meter.low i{background:var(--bad)}
 
 /* level select */
 #menu{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;
@@ -92,7 +89,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
 #hint.show{opacity:1}
 
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
-@media(max-width:600px){h1{font-size:24px}.hstat{padding:5px 8px;gap:5px}.meter{width:54px}#crashStat{display:none}#lvlName{font-size:15px}#card{padding:18px}}
+@media(max-width:600px){h1{font-size:24px}.hstat{padding:5px 8px;gap:5px}#lvlName{font-size:15px}#card{padding:18px}}
 @media(max-height:500px){#card{padding:14px 18px;max-width:min(640px,100%)}#card .stars{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#banner{transition:none}}
 </style>
@@ -104,7 +101,6 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
   <div id="hud" class="hidden">
     <button id="pauseBtn" type="button" aria-label="Pause"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
     <div id="lvlName"></div>
-    <div class="hstat" title="Hull: scraping the cave walls wears it down"><span class="meter" id="hullM"><i id="hull"></i></span></div>
     <div class="hstat" title="Gems: sing the middle of each note to collect them">♦ <b id="gems">0</b></div>
     <div class="hstat" id="crashStat" title="Crashes">✕ <b id="crashes">0</b></div>
   </div>
@@ -136,7 +132,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-sp
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
-      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns. Scraping the walls wears down your hull; crash and you go back to the start of the line. Headphones help when the choir is on.</p>
+      <p class="how">Sing <b>higher</b> to climb and <b>lower</b> to dive. Each note is a gap in the cave: hold the note to fly through it and pick up the <b>♦ gems</b> in the middle. Go quiet and the helicopter sinks, so breathe in the open caverns. Touch a wall and you crash, back to the start of the line. Headphones help when the choir is on.</p>
       <p class="tip">Tip: turn your phone sideways to see more of the cave ahead.</p>
       <ol id="levels"></ol>
     </div>
@@ -162,53 +158,61 @@ const SONGS = {
     [0,1,'Do'],[2,1,'re'],[4,1,'mi'],[5,1,'fa'],[7,1,'sol'],[9,1,'la'],[11,1,'ti'],[12,2,'do!',1],
     [11,1,'Ti'],[9,1,'la'],[7,1,'sol'],[5,1,'fa'],[4,1,'mi'],[2,1,'re'],[0,2,'do!',1],
   ],
-  hot: [ // traditional English street cry
-    [4,1,'Hot'],[2,1,'cross'],[0,2,'buns!',1],
-    [4,1,'Hot'],[2,1,'cross'],[0,2,'buns!',1],
-    [0,.5,'One'],[0,.5,'a'],[0,.5,'pen-'],[0,.5,'ny,'],[2,.5,'two'],[2,.5,'a'],[2,.5,'pen-'],[2,.5,'ny,',1],
-    [4,1,'hot'],[2,1,'cross'],[0,2,'buns!',1],
+  moses: [ // "Go Down Moses", African-American spiritual (published 1872)
+    [-5,1,'When'],[3,1,'Is-'],[3,1,'rael'],[2,1,'was'],[2,1,'in'],[3,1,'E-'],[3,1,'gypt'],[0,2,'land,',1],
+    [-5,1,'let'],[-5,1,'my'],[-1,.5,'peo-'],[-1,1.5,'ple'],[0,2,'go.',1],[R,1],
+    [-5,1,'Op-'],[3,1,'pressed'],[3,1,'so'],[2,1,'hard'],[2,1,'they'],[3,1,'could'],[3,1,'not'],[0,2,'stand,',1],
+    [-5,1,'let'],[-5,1,'my'],[-1,.5,'peo-'],[-1,1.5,'ple'],[0,4,'go.',1],
+    [0,.5,'Go'],[0,3.5,'down,'],[5,.5,'Mo-'],[5,3.5,'ses,',1],
+    [7,1.5,'way'],[5,.5,'_'],[7,1.5,'down'],[5,.5,'in'],[7,1,'E-'],[7,1,'gypt'],[5,.25,'land,'],[3,.25,'_'],[0,1.5,'_',1],
+    [3,.5,'tell'],[0,1.5,'_'],[0,.5,'old'],[3,1.5,'_'],[0,.5,'Pha-'],[-2,.5,'_'],[-5,2.5,'raoh'],[-5,.5,'to',1],
+    [-5,.5,'let'],[-5,1.5,'my'],[-1,.5,'peo-'],[-1,1.5,'ple'],[0,2,'go!',1],
   ],
-  mary: [ // words Sarah Josepha Hale 1830, traditional tune
-    [4,1,'Ma-'],[2,1,'ry'],[0,1,'had'],[2,1,'a'],[4,1,'lit-'],[4,1,'tle'],[4,2,'lamb,',1],
-    [2,1,'lit-'],[2,1,'tle'],[2,2,'lamb,'],[4,1,'lit-'],[7,1,'tle'],[7,2,'lamb,',1],
-    [4,1,'Ma-'],[2,1,'ry'],[0,1,'had'],[2,1,'a'],[4,1,'lit-'],[4,1,'tle'],[4,1,'lamb,',1],
-    [4,1,'its'],[2,1,'fleece'],[2,1,'was'],[4,1,'white'],[2,1,'as'],[0,4,'snow.',1],
+  sailor: [ // "Drunken Sailor", traditional sea shanty, 2/4
+    [7,.5,'What'],[7,.25,'shall'],[7,.25,'we'],[7,.5,'do'],[7,.25,'with'],[7,.25,'the'],[7,.5,'drunk-'],[0,.5,'en'],[3,.5,'sail-'],[7,.5,'or?',1],
+    [5,.5,'What'],[5,.25,'shall'],[5,.25,'we'],[5,.5,'do'],[5,.25,'with'],[5,.25,'the'],[5,.5,'drunk-'],[-2,.5,'en'],[2,.5,'sail-'],[5,.5,'or?',1],
+    [7,.5,'What'],[7,.25,'shall'],[7,.25,'we'],[7,.5,'do'],[7,.25,'with'],[7,.25,'the'],[7,.5,'drunk-'],[9,.5,'en'],[10,.5,'sail-'],[12,.5,'or',1],
+    [10,.5,'ear-'],[7,.5,'ly'],[5,.5,'in'],[2,.5,'the'],[0,1,'morn-'],[0,1,'ing?',1],
+    [7,1,'Way,'],[7,.75,'hay,'],[7,.25,'and'],[7,.5,'up'],[0,.5,'she'],[3,.5,'ris-'],[7,.5,'es,',1],
+    [5,1,'way,'],[5,.75,'hay,'],[5,.25,'and'],[5,.5,'up'],[-2,.5,'she'],[2,.5,'ris-'],[5,.5,'es,',1],
+    [7,1,'way,'],[7,.75,'hay,'],[7,.25,'and'],[7,.5,'up'],[9,.5,'she'],[10,.5,'ris-'],[12,.5,'es',1],
+    [10,.5,'ear-'],[7,.5,'ly'],[5,.5,'in'],[2,.5,'the'],[0,1,'morn-'],[0,1,'ing!',1],
   ],
-  ode: [ // Beethoven 1824; words "Joyful, joyful" by Henry van Dyke 1907
-    [4,1,'Joy-'],[4,1,'ful,'],[5,1,'joy-'],[7,1,'ful,'],[7,1,'we'],[5,1,'a-'],[4,1,'dore'],[2,1,'thee,'],
-    [0,1,'God'],[0,1,'of'],[2,1,'glo-'],[4,1,'ry,'],[4,1.5,'Lord'],[2,.5,'of'],[2,2,'love;',1],
-    [4,1,'Hearts'],[4,1,'un-'],[5,1,'fold'],[7,1,'like'],[7,1,'flowers'],[5,1,'be-'],[4,1,'fore'],[2,1,'thee,'],
-    [0,1,'o-'],[0,1,'pening'],[2,1,'to'],[4,1,'the'],[2,1.5,'sun'],[0,.5,'a-'],[0,2,'bove.',1],
+  scarborough: [ // "Scarborough Fair", traditional English ballad, the tune sung today
+    [0,2,'Are'],[0,1,'you'],[7,.5,'go-'],[7,1.5,'ing'],[7,1,'to'],[2,1.5,'Scar-'],[3,.5,'bor-'],[2,1,'ough'],[0,3,'Fair?',1],
+    [R,1],[7,1,'Pars-'],[10,1,'ley,'],[12,2,'sage,'],[10,1,'rose-'],[7,1,'ma-'],[9,1,'ry'],[5,1,'and'],[7,2,'thyme;',1],
+    [12,1,'Re-'],[12,2,'mem-'],[12,1,'ber'],[10,2,'me'],[7,1,'to'],[7,1,'one'],[5,1,'who'],[3,1,'lives'],[2,3,'there,',1],
+    [0,2,'she'],[7,1,'once'],[5,2,'was'],[3,1,'a'],[2,1,'true'],[0,1,'love'],[-2,1,'of'],[0,3,'mine.',1],
   ],
-  twinkle: [ // words Jane Taylor 1806, French tune
-    [0,1,'Twin-'],[0,1,'kle,'],[7,1,'twin-'],[7,1,'kle,'],[9,1,'lit-'],[9,1,'tle'],[7,2,'star,',1],
-    [5,1,'how'],[5,1,'I'],[4,1,'won-'],[4,1,'der'],[2,1,'what'],[2,1,'you'],[0,2,'are!',1],
-    [7,1,'Up'],[7,1,'a-'],[5,1,'bove'],[5,1,'the'],[4,1,'world'],[4,1,'so'],[2,2,'high,',1],
-    [7,1,'like'],[7,1,'a'],[5,1,'dia-'],[5,1,'mond'],[4,1,'in'],[4,1,'the'],[2,2,'sky.',1],
-    [0,1,'Twin-'],[0,1,'kle,'],[7,1,'twin-'],[7,1,'kle,'],[9,1,'lit-'],[9,1,'tle'],[7,2,'star,',1],
-    [5,1,'how'],[5,1,'I'],[4,1,'won-'],[4,1,'der'],[2,1,'what'],[2,1,'you'],[0,2,'are!',1],
+  skye: [ // "The Skye Boat Song", words Harold Boulton 1884, Scottish air, 6/8
+    [-5,.75,'Speed,'],[-3,.25,'bon-'],[-5,.5,'nie'],[0,1,'boat,'],[0,.25,'like'],[0,.25,'a'],[2,.75,'bird'],[4,.25,'on'],[2,.5,'the'],[7,1.5,'wing,',1],
+    [4,.75,'on-'],[2,.25,'ward!'],[4,.5,'the'],[-3,1,'sail-'],[-3,.5,'ors'],[-5,1.5,'cry;',1],[R,1.5],
+    [-5,.75,'Car-'],[-3,.25,'ry'],[-5,.5,'the'],[0,1,'lad'],[0,.5,"that's"],[2,.75,'born'],[4,.25,'to'],[2,.5,'be'],[7,1.5,'king',1],
+    [4,.75,'o-'],[2,.25,'ver'],[4,.5,'the'],[-3,1,'sea'],[-3,.5,'to'],[0,3,'Skye.',1],
+    [4,.5,'Loud'],[0,.5,'the'],[4,.5,'winds'],[4,1.5,'howl,'],[2,.5,'loud'],[-3,.5,'the'],[2,.5,'waves'],[2,1.5,'roar,',1],
+    [0,.5,'thun-'],[-3,.5,'der-'],[0,.5,'claps'],[0,1,'rend'],[0,.5,'the'],[-3,3,'air;',1],
+    [4,.5,'baf-'],[0,.5,'fled,'],[4,.5,'our'],[4,1.5,'foes'],[2,.5,'stand'],[-3,.5,'by'],[2,.5,'the'],[2,1.5,'shore,',1],
+    [0,.5,'fol-'],[-3,.5,'low'],[0,.5,'they'],[0,1,'will'],[0,.5,'not'],[-3,1.5,'dare.'],[-5,1.5,'_',1],
   ],
-  sleeping: [ // "Frère Jacques", traditional French round, English words traditional
-    [0,1,'Are'],[2,1,'you'],[4,1,'sleep-'],[0,1,'ing,'],[0,1,'are'],[2,1,'you'],[4,1,'sleep-'],[0,1,'ing,',1],
-    [4,1,'Broth-'],[5,1,'er'],[7,2,'John?'],[4,1,'Broth-'],[5,1,'er'],[7,2,'John?',1],
-    [7,.5,'Morn-'],[9,.5,'ing'],[7,.5,'bells'],[5,.5,'are'],[4,1,'ring-'],[0,1,'ing,'],
-    [7,.5,'morn-'],[9,.5,'ing'],[7,.5,'bells'],[5,.5,'are'],[4,1,'ring-'],[0,1,'ing,',1],
-    [0,1,'ding,'],[-5,1,'dang,'],[0,2,'dong.'],[0,1,'Ding,'],[-5,1,'dang,'],[0,2,'dong.',1],
+  fount: [ // NETTLETON, American folk hymn tune 1813; words Robert Robinson 1758
+    [4,.5,'Come,'],[2,.5,'Thou'],[0,1,'fount'],[0,1,'of'],[4,.5,"ev'-"],[7,.5,'ry'],[2,1,'bless-'],[2,1,'ing,',1],
+    [4,.5,'tune'],[7,.5,'my'],[9,1,'heart'],[7,1,'to'],[4,.5,'sing'],[2,.5,'Thy'],[0,2,'grace;',1],
+    [4,.5,'streams'],[2,.5,'of'],[0,1,'mer-'],[0,1,'cy,'],[4,.5,'nev-'],[7,.5,'er'],[2,1,'ceas-'],[2,1,'ing,',1],
+    [4,.5,'call'],[7,.5,'for'],[9,1,'songs'],[7,1,'of'],[4,.5,'loud-'],[2,.5,'est'],[0,2,'praise.',1],
+    [7,.5,'Teach'],[9,.25,'me'],[11,.25,'_'],[12,1,'some'],[11,1,'me-'],[9,.5,'lo-'],[7,.5,'dious'],[9,.5,'son-'],[7,.5,'_'],[4,1,'net,',1],
+    [7,.5,'sung'],[9,.25,'by'],[11,.25,'_'],[12,1,'flam-'],[11,1,'ing'],[9,.5,'tongues'],[7,.5,'a-'],[12,2,'bove.',1],
+    [4,.5,'Praise'],[2,.5,'the'],[0,1,'mount!'],[0,1,"I'm"],[4,.5,'fixed'],[7,.5,'up-'],[2,1,'on'],[2,1,'it,',1],
+    [4,.5,'mount'],[7,.5,'of'],[9,1,'Thy'],[7,1,'re-'],[4,.5,'deem-'],[2,.5,'ing'],[0,2,'love.',1],
   ],
-  jingle: [ // James Lord Pierpont 1857, chorus
-    [4,1,'Jin-'],[4,1,'gle'],[4,2,'bells,'],[4,1,'jin-'],[4,1,'gle'],[4,2,'bells,'],[4,1,'jin-'],[7,1,'gle'],[0,1.5,'all'],[2,.5,'the'],[4,4,'way!',1],
-    [5,1,'Oh'],[5,1,'what'],[5,1.5,'fun'],[5,.5,'it'],[5,1,'is'],[4,1,'to'],[4,1,'ride'],[4,.5,'in'],[4,.5,'a'],
-    [4,1,'one-'],[2,1,'horse'],[2,1,'o-'],[4,1,'pen'],[2,2,'sleigh,'],[7,2,'hey!',1],
-    [4,1,'Jin-'],[4,1,'gle'],[4,2,'bells,'],[4,1,'jin-'],[4,1,'gle'],[4,2,'bells,'],[4,1,'jin-'],[7,1,'gle'],[0,1.5,'all'],[2,.5,'the'],[4,4,'way!',1],
-    [5,1,'Oh'],[5,1,'what'],[5,1.5,'fun'],[5,.5,'it'],[5,1,'is'],[4,1,'to'],[4,1,'ride'],[4,.5,'in'],[4,.5,'a'],
-    [7,1,'one-'],[7,1,'horse'],[5,1,'o-'],[2,1,'pen'],[0,4,'sleigh!',1],
-  ],
-  row: [ // traditional round (published 1852), 6/8
-    [0,1.5,'Row,'],[0,1.5,'row,'],[0,1,'row'],[2,.5,'your'],[4,1.5,'boat',1],
-    [4,1,'gent-'],[2,.5,'ly'],[4,1,'down'],[5,.5,'the'],[7,3,'stream.',1],
-    [12,.5,'Mer-'],[12,.5,'ri-'],[12,.5,'ly,'],[7,.5,'mer-'],[7,.5,'ri-'],[7,.5,'ly,'],
-    [4,.5,'mer-'],[4,.5,'ri-'],[4,.5,'ly,'],[0,.5,'mer-'],[0,.5,'ri-'],[0,.5,'ly,',1],
-    [7,1,'life'],[5,.5,'is'],[4,1,'but'],[2,.5,'a'],[0,3,'dream.',1],
+  wellerman: [ // "Soon May the Wellerman Come", traditional New Zealand whaling song
+    [7,1,'There'],[0,1,'once'],[0,.5,'was'],[0,.5,'a'],[0,1,'ship'],[3,1,'that'],[7,1,'put'],[7,1,'to'],[7,1.5,'sea,',1],
+    [7,.5,'the'],[8,1,'name'],[5,.5,'of'],[5,.5,'the'],[5,1,'ship'],[5,.5,'was'],[8,.5,'the'],[12,.5,'Bil-'],[12,.5,'ly'],[7,1,'of'],[7,1.5,'Tea.',1],
+    [7,.5,'The'],[0,1,'winds'],[0,1,'blew'],[0,1,'up,'],[3,1,'her'],[7,1,'bow'],[7,1,'dipped'],[7,1,'down,',1],
+    [7,1,'oh'],[7,1,'blow,'],[5,1,'my'],[3,.5,'bul-'],[3,.5,'ly'],[2,1,'boys,'],[0,4,'blow!',1],
+    [12,2,'Soon'],[12,1.5,'may'],[8,.5,'the'],[10,.5,'Wel-'],[10,.5,'ler-'],[7,1,'man'],[7,1.5,'come',1],
+    [7,.5,'to'],[8,1,'bring'],[5,1,'us'],[5,.5,'su-'],[7,.5,'gar'],[8,1,'and'],[12,1,'tea'],[7,1,'and'],[7,2,'rum.',1],
+    [12,2,'One'],[12,1,'day,'],[8,.5,'when'],[8,.5,'the'],[10,.5,'tongu-'],[10,.5,"in'"],[7,1,'is'],[7,1,'done,',1],
+    [7,1,"we'll"],[7,1,'take'],[5,1,'our'],[3,1,'leave'],[2,1,'and'],[0,3,'go.',1],
   ],
   grace: [ // NEW BRITAIN, American folk hymn tune; words John Newton 1779
     [0,1,'A-'],[5,2,'ma-'],[9,.5,'zing'],[5,.5,'_'],[9,2,'grace!'],[7,1,'how'],[5,2,'sweet'],[2,1,'the'],[0,2,'sound',1],
@@ -248,22 +252,32 @@ const SONGS = {
     [R,1],[9,1,'will'],[10,1,'I'],[12,4,'play'],[9,1,'the'],[5,1,'wild'],[4,1,'ro-'],[2,4,'ver,',1],
     [2,1,'no,'],[0,.5,'nev-'],[9,3.5,'er,'],[R,1],[7,1,'no'],[5,4,'more!',1],
   ],
+  danny: [ // "Danny Boy", words Frederic Weatherly 1913, to the Londonderry Air (Petrie 1855)
+    [-1,.5,'Oh'],[0,.5,'Dan-'],[2,.5,'ny'],[4,1.5,'boy,'],[2,.5,'the'],[4,.5,'pipes,'],[9,.5,'the'],[7,.5,'pipes'],[4,.5,'are'],[2,.5,'call-'],[0,.5,'ing'],[-3,1,'_',1],
+    [R,.5],[0,.5,'from'],[4,.5,'glen'],[5,.5,'to'],[7,1.5,'glen,'],[9,.5,'and'],[7,.5,'down'],[4,.5,'the'],[0,.5,'moun-'],[4,.5,'tain'],[2,2,'side.',1],
+    [R,.5],[-1,.5,'The'],[0,.5,'sum-'],[2,.5,"mer's"],[4,1.5,'gone,'],[2,.5,'and'],[4,.5,'all'],[9,.5,'the'],[7,.5,'ro-'],[4,.5,'ses'],[2,.5,'fall-'],[0,.5,'ing,'],[-3,.5,'_'],[-4,.5,'_',1],
+    [-3,.5,"'tis"],[-1,.5,'you,'],[0,.5,"'tis"],[2,.5,'you'],[4,1.5,'must'],[5,.5,'go'],[4,.5,'and'],[2,.5,'I'],[0,.5,'must'],[2,.5,'_'],[0,2,'bide.',1],
+    [R,.5],[7,.5,'But'],[9,.5,'come'],[11,.5,'ye'],[12,1.5,'back'],[11,.5,'when'],[11,.5,'sum-'],[9,.5,"mer's"],[7,.5,'in'],[4,.5,'the'],[7,.5,'mea-'],[4,.5,'dow,'],[0,1,'_',1],
+    [R,.5],[7,.5,'or'],[9,.5,'when'],[11,.5,'the'],[12,1.5,'val-'],[11,.5,"ley's"],[11,.5,'hushed'],[9,.5,'and'],[7,.5,'white'],[4,.5,'with'],[2,2,'snow,',1],
+    [R,.5],[7,.5,"'Tis"],[7,.5,"I'll"],[7,.5,'be'],[16,1.5,'here'],[14,.5,'in'],[14,.5,'sun-'],[12,.5,'shine'],[9,.5,'or'],[12,.5,'in'],[7,.5,'sha-'],[4,.5,'dow,'],[0,1,'_',1],
+    [R,.5],[-1,.5,'oh'],[0,.5,'Dan-'],[2,.5,'ny'],[4,.5,'boy,'],[9,.5,'oh'],[7,.5,'Dan-'],[4,.5,'ny'],[2,.5,'boy,'],[0,.5,'I'],[-3,.5,'love'],[-1,.5,'you'],[0,2.5,'so!',1],
+  ],
 };
 
-/* ---------- levels, easiest first: faster tempo, narrower cave, harder-wearing walls ---------- */
+/* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const LEVELS = [
-  { song: 'scale',    name: 'Major scale',               tempo: 66,  tol: 150, drain: 0.75 },
-  { song: 'hot',      name: 'Hot cross buns',            tempo: 72,  tol: 150, drain: 0.8 },
-  { song: 'mary',     name: 'Mary had a little lamb',    tempo: 84,  tol: 140, drain: 0.85 },
-  { song: 'ode',      name: 'Ode to joy',                tempo: 88,  tol: 130, drain: 0.9 },
-  { song: 'twinkle',  name: 'Twinkle, twinkle',          tempo: 92,  tol: 125, drain: 0.95 },
-  { song: 'sleeping', name: 'Are you sleeping',          tempo: 96,  tol: 120, drain: 1.0 },
-  { song: 'jingle',   name: 'Jingle bells',              tempo: 108, tol: 115, drain: 1.05 },
-  { song: 'row',      name: 'Row, row, row your boat',   tempo: 100, tol: 110, drain: 1.1 },
-  { song: 'grace',    name: 'Amazing grace',             tempo: 76,  tol: 100, drain: 1.15 },
-  { song: 'auld',     name: 'Auld lang syne',            tempo: 80,  tol: 95,  drain: 1.2 },
-  { song: 'holy',     name: 'Holy, holy, holy',          tempo: 84,  tol: 90,  drain: 1.3 },
-  { song: 'rover',    name: 'The wild rover',            tempo: 112, tol: 85,  drain: 1.4 },
+  { song: 'scale',       name: 'Major scale',             tempo: 66,  tol: 100 },
+  { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
+  { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
+  { song: 'grace',       name: 'Amazing grace',           tempo: 76,  tol: 90 },
+  { song: 'scarborough', name: 'Scarborough Fair',        tempo: 100, tol: 86 },
+  { song: 'skye',        name: 'The Skye boat song',      tempo: 88 , tol: 84 },
+  { song: 'fount',       name: 'Come, Thou fount',        tempo: 84,  tol: 80 },
+  { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
+  { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
+  { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
+  { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
+  { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
 ];
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
 
@@ -402,7 +416,6 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 const LEAD = 3;          // seconds of open cave before the first note
 const RAMP = 0.5;        // walls close in over this long before a note
 const GRACE = 0.25;      // …and finish closing just after it starts (voices and mics lag a little)
-const OPENR = 0.25;      // walls open up this fast after a note before a rest
 const RESPAWN = 2.4;     // seconds of run-up after a crash
 let curLvl = -1, L = null, notes = [], starts = [], lineStart = [], gems = [], lo = 40, hi = 56, tol = 1.5, songEnd = 0;
 function build(li) {
@@ -427,45 +440,63 @@ function build(li) {
   while (hi - lo < 18) { lo -= 0.5; hi += 0.5; }
   gems = [];
   for (const n of notes) {
-    const k = Math.max(1, Math.round((n.end - n.start) / 0.32));
-    for (let j = 0; j < k; j++) gems.push({ t: n.start + (j + 0.5) * (n.end - n.start) / k, n, got: false, fx: 0 });
+    // quick ornaments get no gem; a lone gem sits a little past the middle, where you've had time to arrive
+    const d = n.end - n.start;
+    if (d < 0.2) continue;
+    const k = Math.max(1, Math.round(d / 0.32));
+    for (let j = 0; j < k; j++) gems.push({ t: n.start + (k === 1 ? 0.62 : (j + 0.5) / k) * d, n, got: false, fx: 0 });
   }
 }
 const OPEN = () => [lo + 0.5, hi - 0.5];
-// After two crashes on a line its cave gets wider, and wider again after four (gems stay as hard to get).
+// Every two crashes on a line widen its cave a step, so nobody is stuck forever (gems stay as hard to get).
 let assist = {};
-const assistK = line => (assist[line] || 0) >= 4 ? 1.8 : (assist[line] || 0) >= 2 ? 1.4 : 1;
+const ASSIST = [1, 1, 1.4, 1.4, 1.8, 1.8, 2.4, 2.4, 3.2];
+const assistK = line => ASSIST[Math.min(ASSIST.length - 1, assist[line] || 0)];
 const nb = n => { const h = tol * assistK(n.line); return [n.midi - h, n.midi + h]; };
 const uni = (a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
 const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const lerpB = (a, b, k) => { k = ease(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
 // Give where two notes join: the old note's walls linger into the new note, since the
 // helicopter only gets there after you do (and you a moment after the beat).
-const before = n => Math.min(0.06, 0.2 * (n.end - n.start));
-const after = n => Math.min(0.22, 0.5 * (n.end - n.start));
+// Crash help stretches these too: after repeated crashes a line forgives later or earlier arrival.
+const before = n => { const d = n.end - n.start; return Math.min(0.5 * d, Math.min(0.16, 0.4 * d) * assistK(n.line)); };
+const after = n => { const d = n.end - n.start; return Math.min(0.9 * d, Math.min(0.22, 0.75 * d) * assistK(n.line)); };
+const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
 // The open band (in semitones) the helicopter may fly in at a moment of the song.
+// Notes closer than JOIN are joined (a quick breath, at most); longer rests open into caverns.
+const JOIN = 0.6;
+const joined = (a, b) => a && b && b.start - a.end < JOIN;
 function bandAt(time) {
   if (mode === 'menu') { const c = (lo + hi) / 2 + 2.6 * Math.sin(time * 0.55) + 1.4 * Math.sin(time * 1.37 + 1); return [c - 2.6, c + 2.6]; }
   const i = noteIdx(time), n = notes[i], nx = notes[i + 1], pv = notes[i - 1];
   if (n && time < n.end) {
     let b = nb(n);
-    const legatoIn = pv && n.start - pv.end < 0.06;
-    if (legatoIn) { if (time < n.start + after(n)) b = uni(b, nb(pv)); }
+    if (joined(pv, n)) { if (time < n.start + after(n)) b = uni(b, nb(pv)); }
     else if (time < n.start + GRACE) b = lerpB(OPEN(), b, (time - (n.start - RAMP)) / (RAMP + GRACE));
-    if (nx && nx.start - n.end < 0.06 && time > n.end - before(n)) b = uni(b, nb(nx));
+    if (joined(n, nx)) { if (time > n.end - before(n)) b = uni(b, nb(nx)); }
+    // before a long rest the walls open just ahead of the note's end: singers let go a touch early
+    else if (time > n.end - release(n)) b = uni(b, lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)));
     return b;
   }
-  let b = null; // a rest, or before the first / after the last note
+  if (n && joined(n, nx)) return uni(nb(n), nb(nx)); // a quick breath between two notes
+  let b = null; // a long rest, or before the first / after the last note
   if (nx && time > nx.start - RAMP) b = lerpB(OPEN(), nb(nx), (time - (nx.start - RAMP)) / (RAMP + GRACE));
-  if (n && time < n.end + OPENR) { const o = lerpB(nb(n), OPEN(), (time - n.end) / OPENR); b = b ? uni(b, o) : o; }
+  if (n && time < n.end + 0.1) { const o = lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)); b = b ? uni(b, o) : o; }
   return b || OPEN();
+}
+// Walls closing in ahead of a note (after a long rest) push the helicopter along instead of wrecking it.
+function closingAt(time) {
+  const i = noteIdx(time), n = notes[i], nx = notes[i + 1];
+  if (n && time < n.end) return !joined(notes[i - 1], n) && time < n.start + GRACE;
+  return !!nx && !joined(n, nx) && time > nx.start - RAMP;
 }
 
 /* ---------- game state ---------- */
 let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
-let hm = 48, hv = 0, silentFor = 0, hull = 1, crashes = 0, safeUntil = 0, respawnAt = null;
+const CONTACT = 0.05;    // seconds of wall contact that count as a crash
+let hm = 48, hv = 0, silentFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
 let activeTone = null, toneNote = null;
 let voice = { sum: 0, n: 0, ema: 0, hinted: false };
@@ -494,7 +525,7 @@ async function play(li) {
   if ($('input').value === 'mic' && !(await startMic())) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
   build(li);
-  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; hull = 1; crashes = 0; safeUntil = 0; assist = {};
+  t = 0; hm = notes[0].midi; hv = 0; silentFor = 0; contact = 0; crashes = 0; safeUntil = 0; assist = {};
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
@@ -524,7 +555,8 @@ $('pauseBtn').addEventListener('click', pause);
 function crash() {
   crashes++; mode = 'crash'; freeze = 1.4; stopTone(); hushSinger();
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
-  const here = notes[Math.max(0, noteIdx(t))];
+  // blame the note you hit, or in a gap the note coming up
+  const v = vt(), here = noteAt(v) || notes[noteIdx(v) + 1] || notes[notes.length - 1];
   respawnAt = lineStart[here.line] || notes[0];
   const k0 = assistK(here.line); assist[here.line] = (assist[here.line] || 0) + 1;
   const wider = assistK(here.line) > k0;
@@ -546,7 +578,7 @@ function respawn() {
     return;
   }
   const cp = respawnAt;
-  t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; hull = 1; safeUntil = cp.start;
+  t = Math.max(0, cp.start - RESPAWN); hm = cp.midi; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start;
   for (const g of gems) if (g.t >= t) g.got = false;
   trail = []; mode = 'play'; last = performance.now();
   $('banner').classList.remove('show');
@@ -787,55 +819,60 @@ function crashSound() {
 
 /* ---------- main loop ---------- */
 function step(dt) {
-  const t0 = t; t += dt;
+  lag = $('input').value === 'mic' ? LAG : 0;
+  const t0 = t - lag; t += dt;
+  const v = t - lag, nv = noteAt(v);
   const n = noteAt(t), i = noteIdx(t);
   const aim = n || notes[i + 1] || notes[i] || notes[0];
   let p = pitch;
   if (p != null && $('input').value === 'mic' && $('octFold').checked) p += 12 * Math.round((aim.midi - p) / 12);
   shown = p;
   // how far from the song you sing, to suggest a better voice setting
-  if (n && pitch != null && $('input').value === 'mic' && t >= safeUntil) {
-    const d = pitch - n.midi;
+  if (nv && pitch != null && $('input').value === 'mic' && v >= safeUntil) {
+    const d = pitch - nv.midi;
     voice.sum += d; voice.n++;
     voice.ema = voice.n === 1 ? d : voice.ema * 0.985 + d * 0.015;
     if (!voice.hinted && voice.n > 100 && Math.abs(voice.ema) >= 5) { voice.hinted = true; showHint(); }
   }
   const [fl, ce] = OPEN();
   if (p != null) {
+    // a voice that starts after a pause puts the helicopter straight at its pitch; while singing it follows smoothly
+    const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
     silentFor = 0;
-    const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * (1 - Math.exp(-dt * 16));
-    hv = (nm - hm) / dt; hm = nm;
+    const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
+    hv = k === 1 ? 0 : (nm - hm) / dt; hm = nm;
   } else {
-    silentFor += dt; // hover a moment, then sink
-    hv = silentFor > 0.3 ? Math.max(-6, Math.min(0, hv) - 7 * dt) : hv * Math.exp(-dt * 10);
+    silentFor += dt; // hover a moment, then sink (but not during the run-up after a crash)
+    hv = silentFor > 0.3 && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - 7 * dt) : hv * Math.exp(-dt * 10);
     hm += hv * dt;
   }
   hm = Math.max(fl, Math.min(ce, hm));
-  const b = bandAt(t), off = hm < b[0] ? b[0] - hm : hm > b[1] ? hm - b[1] : 0;
-  inTolNow = !!n && off === 0;
-  scraping = off > 0 && t >= safeUntil;
+  let b = bandAt(v);
+  if (closingAt(v)) hm = Math.max(b[0], Math.min(b[1], hm));
+  const off = hm < b[0] ? b[0] - hm : hm > b[1] ? hm - b[1] : 0;
+  inTolNow = !!nv && off === 0;
+  scraping = off > 0 && v >= safeUntil;
+  // touching a wall is a crash; the few-frame allowance only absorbs a one-frame pitch glitch
   if (scraping) {
-    hull -= L.drain * dt; shake = Math.max(shake, 5);
+    contact += dt; shake = Math.max(shake, 5);
     const y = yOf(hm) + (hm < b[0] ? 12 : -12) * hs();
     for (let k = 0; k < 2; k++) parts.push({ x: heliX() + (Math.random() - 0.3) * 20 * hs(), y, vx: -pps() * 0.5 - Math.random() * 120, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, c: Math.random() < 0.5 ? '#ffd166' : '#ff8a5c', s: 2 });
-  } else hull = Math.min(1, hull + 0.08 * dt);
-  for (const g of gems) if (!g.got && g.t > t0 && g.t <= t && Math.abs(hm - g.n.midi) <= tol * 0.65) {
+  } else contact = 0;
+  for (const g of gems) if (!g.got && g.t > t0 && g.t <= v && Math.abs(hm - g.n.midi) <= tol * 0.65) {
     g.got = true; g.fx = clock;
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28; parts.push({ x: heliX(), y: yOf(g.n.midi), vx: Math.cos(a) * 90 - pps() * 0.3, vy: Math.sin(a) * 90, life: 0.4, max: 0.4, c: '#ffd166', s: 2 }); }
   }
   if (n) { if (toneNote !== n) playTone(n); } else if (toneNote) stopTone();
   singAlong(n);
-  trail.push({ t, m: hm });
-  while (trail.length && trail[0].t < t - 3) trail.shift();
+  trail.push({ t: v, m: hm });
+  while (trail.length && trail[0].t < v - 3) trail.shift();
   if (Math.random() < dt * 30) parts.push({ x: heliX() - 34 * hs(), y: yOf(hm) - 2, vx: -pps() * 0.6, vy: (Math.random() - 0.5) * 20, life: 0.5, max: 0.5, c: 'rgba(247,233,238,.35)', s: 1.5 });
-  if (hull <= 0) crash();
+  if (contact >= CONTACT) crash();
   else if (t >= songEnd) finish();
   hud();
 }
 function hud() {
   if (mode === 'menu') return;
-  $('hull').style.width = Math.max(0, hull) * 100 + '%';
-  $('hullM').classList.toggle('low', hull < 0.35);
   $('gems').textContent = `${gems.filter(g => g.got).length}/${gems.length}`;
   $('crashes').textContent = crashes;
 }
@@ -845,7 +882,7 @@ function tick(now) {
   if (mode === 'play') step(dt);
   else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); }
   else if (mode === 'menu') { // the helicopter idles through a gentle cave behind the level list
-    t += dt; const b = bandAt(t); const target = (b[0] + b[1]) / 2 + 0.6 * Math.sin(clock * 2.1);
+    t += dt; lag = 0; const b = bandAt(t); const target = (b[0] + b[1]) / 2 + 0.6 * Math.sin(clock * 2.1);
     const nm = hm + (target - hm) * (1 - Math.exp(-dt * 4)); hv = (nm - hm) / Math.max(dt, 1e-3); hm = nm;
   }
   if (mode !== 'paused') {
@@ -877,8 +914,13 @@ const pps = () => Math.max(115, (W - heliX()) / 3.4);
 const rowH = () => (bottom() - top()) / (hi - lo);
 const yOf = m => bottom() - (m - lo) * rowH();
 const mOfY = y => lo + (bottom() - y) / rowH();
-const xOf = time => heliX() + (time - t) * pps();
-const tOfX = x => t + (x - heliX()) / pps();
+// With the mic you're judged (and the cave is drawn) LAG behind the music: a voice, and
+// the pitch detection listening to it, always arrive a moment after the beat.
+const LAG = 0.1;
+let lag = 0;
+const vt = () => t - lag;
+const xOf = time => heliX() + (time - vt()) * pps();
+const tOfX = x => vt() + (x - heliX()) / pps();
 const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // helicopter scale
 const halfH = () => 13 * hs();                                  // half its height, in px
 const noise = x => Math.sin(x * 0.073) * 2.2 + Math.sin(x * 0.191 + 1.3) * 1.4 + Math.sin(x * 0.457 + 2.1) * 0.8;
@@ -918,7 +960,7 @@ function draw() {
   ridge(scroll * 0.12, H * 0.62, H * 0.08, '#2e1726', 0.004);
   ridge(scroll * 0.25, H * 0.74, H * 0.07, '#371b2b', 0.007);
 
-  const x0 = KBW(), hh = halfH(), cur = noteAt(t);
+  const x0 = KBW(), hh = halfH(), cur = noteAt(vt());
   // faint semitone rows
   for (let m = Math.ceil(lo); m <= hi; m++) {
     if (((m % 12) + 12) % 12 !== 0) continue;
@@ -1151,7 +1193,7 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseM
 
 renderLevels();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get hull() { return hull; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
