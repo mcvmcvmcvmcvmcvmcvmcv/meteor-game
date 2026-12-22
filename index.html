@@ -306,6 +306,14 @@ const SONGS = {
     [9,2,'al-'],[9,1,'le'],[10,1,'Men-'],[12,1,'schen'],[12,1,'wer-'],[10,1,'den'],[9,1,'Brü-'],[7,1,'der,',1],
     [5,1,'wo'],[5,1,'dein'],[7,1,'sanf-'],[9,1,'ter'],[7,1.5,'Flü-'],[5,.5,'gel'],[5,2,'weilt.',1],
   ],
+  emmanuel: [ // VENI EMMANUEL, 15th-century French processional, arranged Thomas Helmore 1856; words John Mason Neale 1851. Verse 1 and refrain. In E minor, low D at 0.
+    [2,1,'O'],[5,1,'come,'],[9,1,'O'],[9,1,'come,'],[9,1,'Em-'],[7,1,'man-'],[10,1,'_'],[9,1,'_'],[7,1,'u-'],[5,3,'el,',1],
+    [7,1,'and'],[9,1,'ran-'],[5,1,'som'],[2,1,'cap-'],[5,1,'tive'],[7,1,'Is-'],[4,1,'_'],[2,1,'_'],[0,1,'ra-'],[2,3,'el,',1],
+    [7,1,'that'],[7,1,'mourns'],[2,1,'in'],[2,1,'lone-'],[4,1,'ly'],[5,2,'ex-'],[4,1,'_'],[2,1,'ile'],[0,3,'here',1],
+    [5,1,'un-'],[7,1,'til'],[9,1,'the'],[9,1,'Son'],[9,1,'of'],[7,1,'God'],[10,1,'_'],[9,1,'_'],[7,1,'ap-'],[5,3,'pear.',1],
+    [12,1,'Re-'],[12,3,'joice!'],[9,1,'Re-'],[9,3,'joice!'],[9,1,'Em-'],[7,1,'man-'],[10,1,'_'],[9,1,'_'],[7,1,'u-'],[5,3,'el',1],
+    [7,1,'shall'],[9,1,'come'],[5,1,'to'],[2,1,'thee,'],[5,1,'O'],[7,1,'Is-'],[4,1,'_'],[2,1,'_'],[0,1,'ra-'],[2,3,'el.',1],
+  ],
   holy: [ // NICAEA, J. B. Dykes 1861; words Reginald Heber 1826
     [0,1,'Ho-'],[0,1,'ly,'],[4,1,'ho-'],[4,1,'ly,'],[7,2,'ho-'],[7,2,'ly!'],
     [9,2,'Lord'],[9,1,'God'],[9,1,'Al-'],[7,2,'migh-'],[4,2,'ty!',1],
@@ -355,6 +363,7 @@ const ALL_LEVELS = [
   { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
   { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
   { song: 'auld4',       name: 'Auld lang syne 4x',       tempo: 160,  tol: 65 },
+  { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
@@ -362,7 +371,7 @@ const ALL_LEVELS = [
 // Only these songs are shown for now, in this order; the rest are hidden, not deleted.
 // The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
-const SHOWN = ['auld', 'auld4'];
+const SHOWN = ['auld', 'auld4', 'emmanuel'];
 const SONGBOOK_EXTRA = ['scale', 'holy', 'ode'];
 const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
