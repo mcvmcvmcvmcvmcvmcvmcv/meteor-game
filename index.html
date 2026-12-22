@@ -1119,7 +1119,10 @@ function measure() {
   hudH = safe.t + 60;
   PD = 0;
 }
-new ResizeObserver(measure).observe(cv);
+{ // the notch area can be reported after the first measurement, without the canvas changing size: watch both
+  const ro = new ResizeObserver(measure);
+  ro.observe(cv); ro.observe($('safe'));
+}
 const KBW = () => 44 + safe.l;
 const top = () => mode === 'menu' ? 24 : hudH + 12;
 const bottom = () => H - (mode === 'menu' ? 24 : 50 + safe.b);
