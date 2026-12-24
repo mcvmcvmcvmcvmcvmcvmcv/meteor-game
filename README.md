@@ -11,14 +11,18 @@ It's built from the [Pitch Lane](../pitch-lane) singing trainer and uses the sam
 The game itself explains nothing: the menu is just the title, the levels and Settings, and dying only says **Extinguished**. This section is the only place the rules are written down.
 
 - **Your range:** the game opens on a screen where you pick your range: deep bass, bass, baritone, tenor, alto or soprano. Each shows the lowest and highest note you'd sing in the songs on show (baritone is C3–D4 for Auld lang syne). Your last pick is highlighted, and **Your voice** in the menu still fine-tunes it a semitone at a time.
-- **Levels:** for now three levels are shown. The first two start unlocked and beating level 2 unlocks level 3:
+- **The campaign:** you start with one song. The next isn't shown at all until you unlock it:
   1. Auld lang syne
-  2. Auld lang syne, narrow (the same song at one and a half times the speed, with walls half a semitone either side)
-  3. O come, O come, Emmanuel (verse 1 and the refrain)
+  2. Do re mi (die 25 times on Auld lang syne, or beat it)
+  3. The leaving of Liverpool (beat Do re mi)
 
-  The other songs are still in the game, just hidden: Do re mi, Holy holy holy, Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.
+  `CAMPAIGN` near the top of the level list in `index.html` sets the songs, their order and the deaths. **Reset progress** in Settings starts it over.
 
-  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to also see Do re mi, Do re mi narrow (the same scale at one and a half times the speed, with walls half a semitone either side, the tightest in the game), Holy holy holy and Ode to joy (the choral melody from Beethoven's Ninth, sung to Schiller's German words) after the three main levels, all seven unlocked. `SONGBOOK_EXTRA` in `index.html` picks those songs. The range screen then shows the notes across all seven. Progress is saved per song, so it carries over between the two addresses.
+  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to have the campaign's songs all unlocked, plus Auld lang syne narrow and Do re mi narrow (one and a half times the speed, with walls half a semitone either side), O come O come Emmanuel (verse 1 and the refrain), Holy holy holy and Ode to joy (the choral melody from Beethoven's Ninth, sung to Schiller's German words). `SONGBOOK_EXTRA` picks those. The range screen then shows the notes across all of them. Progress is saved per song, so it carries over between the two addresses.
+
+  Still in the game but hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy.
+
+  The leaving of Liverpool is a traditional sailors' song, but it was only written down around 1940 and first published in 1951 (by William Doerflinger, from the singing of Richard Maitland). Check its rights before selling the game.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls

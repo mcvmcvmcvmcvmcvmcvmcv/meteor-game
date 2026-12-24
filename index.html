@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>Meteor</title>
-<meta name="claude:search" content="Meteor is a pixel-art singing game: you steer a burning meteor through a dark cave whose gaps follow the notes of a song, gathering pale souls and resting at bonfires. Here it plays with touch or mouse; on its own site you steer by singing into a microphone. Unforgiving, Souls-like difficulty over three levels: Auld lang syne, a do-re-mi scale and Holy, holy, holy. A pitch trainer crossed with a cave-flying arcade game.">
+<meta name="claude:search" content="Meteor is a pixel-art singing game: you steer a burning meteor through a dark cave whose gaps follow the notes of a song, gathering pale souls and resting at bonfires. Here it plays with touch or mouse; on its own site you steer by singing into a microphone. Unforgiving, Souls-like difficulty over a campaign of songs that begins with Auld lang syne. A pitch trainer crossed with a cave-flying arcade game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -83,8 +83,7 @@ h1 b{color:var(--note);font-weight:400}
 .lvl .stars{color:var(--hit);letter-spacing:1px}
 .lvl .stars .off{color:#3a2c30}
 .lvl.done .num{background:var(--hit);color:#1a0c06}
-.lvl:disabled{opacity:.42;cursor:default}
-.lvl:not(:disabled):hover{border-color:var(--note)}
+.lvl:hover{border-color:var(--note)}
 .lvl.done{border-color:#5a4a30}
 
 /* cards and banner */
@@ -99,6 +98,7 @@ h1 b{color:var(--note);font-weight:400}
 #banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:max-content;max-width:90%;text-align:center;line-height:1.15;
   font-size:32px;font-weight:700;color:var(--bad);text-shadow:3px 3px 0 #000;pointer-events:none;opacity:0;transition:opacity .15s}
 #banner small{display:block;font-size:17px;color:var(--ink);font-weight:600}
+#banner.died small{margin-top:10px;font-family:var(--px);font-size:20px;letter-spacing:0;color:#ffb347;text-shadow:2px 2px 0 #000}
 #banner.show{opacity:1}
 #banner button{display:block;margin:16px auto 0;font-family:var(--px);letter-spacing:0;text-shadow:none}
 #banner.died.show button{pointer-events:auto}
@@ -217,7 +217,6 @@ h1 b{color:var(--note);font-weight:400}
         <label class="ctl"><input id="duck" type="checkbox"> Fade when I'm in the gap</label>
         </span>
         <span class="sep"></span>
-        <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
         <label class="ctl" title="Keeps every run on this device. After a death, press R to save a report. It includes the last 20 seconds of your microphone."><input id="record" type="checkbox"> Record runs</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
@@ -356,6 +355,16 @@ const SONGS = {
     [12,1,'Re-'],[12,3,'joice!'],[9,1,'Re-'],[9,3,'joice!'],[9,1,'Em-'],[7,1,'man-'],[10,1,'_'],[9,1,'_'],[7,1,'u-'],[5,3,'el',1],
     [7,1,'shall'],[9,1,'come'],[5,1,'to'],[2,1,'thee,'],[5,1,'O'],[7,1,'Is-'],[4,1,'_'],[2,1,'_'],[0,1,'ra-'],[2,3,'el.',1],
   ],
+  liverpool: [ // "The Leaving of Liverpool", traditional sea song (sung on 19th-century ships; collected from the sailor Richard Maitland around 1940). Verse 1 and chorus. In D, low D at 0.
+    [0,.5,'Fare'],[2,.5,'thee'],[4,1.5,'well'],[7,.5,'to'],[5,.5,'Prin-'],[4,.5,"ce's"],[2,.5,'Land-'],[0,.5,'ing'],[12,1.5,'Stage,'],[9,.5,'_'],[7,1,'_',1],
+    [0,.5,'Riv-'],[2,.5,'er'],[4,1,'Mer-'],[7,1,'sey,'],[9,1,'fare'],[7,1,'thee'],[2,2.5,'well;',1],[R,.5],
+    [0,.5,'I'],[2,.5,'am'],[4,1.5,'bound'],[7,.5,'for'],[5,.5,'Cal-'],[4,.5,'i-'],[2,.5,'for-'],[0,.5,'ni-'],[12,1.5,'a,'],[9,.5,'_'],[7,1,'_',1],
+    [0,.5,'a'],[2,.5,'_'],[4,1,'place'],[7,.5,'that'],[4,.5,'I'],[2,1.5,'know'],[0,.5,'right'],[0,2.5,'well.',1],[R,.5],
+    [11,.5,'So'],[12,.5,'_'],[14,1.5,'fare'],[11,.5,'thee'],[7,1,'well,'],[11,.5,'my'],[14,.5,'own'],[12,1.5,'true'],[9,.5,'_'],[7,1,'love,',1],
+    [0,.5,'when'],[2,.5,'I'],[4,.5,'re-'],[7,.5,'turn'],[7,.5,'u-'],[7,.5,'ni-'],[9,1,'ted'],[7,.5,'we'],[4,.5,'will'],[2,2,'be;',1],[R,.5],
+    [7,.5,"it's"],[7,.5,'not'],[5,.5,'the'],[4,1,'leav-'],[4,.5,'ing'],[7,.5,'of'],[5,.5,'Liv-'],[4,.5,'er-'],[2,.5,'pool'],[0,.5,'that'],[12,1.5,'grieves'],[9,.5,'_'],[7,1,'me,',1],
+    [0,.5,'but'],[2,.5,'my'],[4,.5,'dar-'],[7,.5,'ling'],[7,.5,'when'],[4,.5,'I'],[2,1.5,'think'],[0,.5,'of'],[0,2,'thee.',1],
+  ],
   holy: [ // NICAEA, J. B. Dykes 1861; words Reginald Heber 1826
     [0,1,'Ho-'],[0,1,'ly,'],[4,1,'ho-'],[4,1,'ly,'],[7,2,'ho-'],[7,2,'ly!'],
     [9,2,'Lord'],[9,1,'God'],[9,1,'Al-'],[7,2,'migh-'],[4,2,'ty!',1],
@@ -408,17 +417,18 @@ const ALL_LEVELS = [
   { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
   { song: 'auld2',       name: 'Auld lang syne, narrow',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5 },
   { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
+  { song: 'liverpool',   name: 'The leaving of Liverpool', tempo: 84, tol: 72 },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
 ];
-// Only these songs are shown for now, in this order; the rest are hidden, not deleted.
-// The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
+// The game is a campaign: one song to begin with, and each one after it stays out of sight until it's unlocked, by
+// beating the song before it or, where `deaths` is set, by dying that many times on it.
+// The ?songbook address shows the campaign's songs and then SONGBOOK_EXTRA, all unlocked. Other songs are hidden, not deleted.
+const CAMPAIGN = [{ song: 'auld' }, { song: 'scale', deaths: 25 }, { song: 'liverpool' }];
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
-const SHOWN = ['auld', 'auld2', 'emmanuel'];
-const SONGBOOK_EXTRA = ['scale', 'scale2', 'holy', 'ode'];
-const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
-const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
+const SONGBOOK_EXTRA = ['auld2', 'scale2', 'emmanuel', 'holy', 'ode'];
+const LEVELS = CAMPAIGN.map(c => c.song).concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
 
 const VOICE = { 36: 'deep bass', 43: 'bass', 48: 'baritone', 52: 'tenor', 55: 'alto', 60: 'soprano' };
@@ -437,13 +447,13 @@ const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace
 let moved = false;
 for (const k of Object.keys(store.progress)) if (/^\d+$/.test(k)) { if (OLD_ORDER[k] && !store.progress[OLD_ORDER[k]]) store.progress[OLD_ORDER[k]] = store.progress[k]; delete store.progress[k]; moved = true; }
 store.settings = store.settings || {};
-const SET = ['root','input','octFold','ref','unlockAll','record']; // choir settings are off for now and not restored
+const SET = ['root','input','octFold','ref','record']; // choir settings are off for now and not restored
 const persist = () => { try { localStorage.setItem('pitchheli', JSON.stringify(store)); } catch {} };
 if (moved) persist();
 SET.forEach(id => {
   const e = $(id);
   if (id in store.settings) e.type === 'checkbox' ? e.checked = store.settings[id] : e.value = store.settings[id];
-  e.addEventListener('input', () => { store.settings[id] = e.type === 'checkbox' ? e.checked : e.value; persist(); if (id === 'unlockAll') renderLevels(); });
+  e.addEventListener('input', () => { store.settings[id] = e.type === 'checkbox' ? e.checked : e.value; persist(); });
 });
 $('setBtn').addEventListener('click', () => {
   const open = $('settings').classList.toggle('hidden') === false;
@@ -456,19 +466,30 @@ $('resetProg').addEventListener('click', () => {
     { label: 'Cancel', fn: hideCard },
   ]);
 });
-const unlocked = i => i < OPEN_FROM_START || $('unlockAll').checked || !!store.progress[LEVELS[i - 1].song] || !!store.progress[LEVELS[i].song];
+function unlocked(i) {
+  if (SONGBOOK || i === 0 || store.progress[LEVELS[i].song]) return true;
+  const before = LEVELS[i - 1].song, { deaths } = CAMPAIGN[i];
+  return !!store.progress[before] || !!deaths && (store.stats[before]?.deaths || 0) >= deaths;
+}
+// does something that may unlock songs, and returns the names of any it did
+function unlocking(act) {
+  const had = LEVELS.map((_, i) => unlocked(i));
+  act();
+  return LEVELS.filter((_, i) => !had[i] && unlocked(i)).map(L => L.name);
+}
 const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map((L, i) => {
-    const p = store.progress[L.song], open = unlocked(i), d = difficulty(i), st = store.stats[L.song];
-    return `<li><button class="lvl${p ? ' done' : ''}" type="button" data-i="${i}"${open ? '' : ' disabled'}>
+    if (!unlocked(i)) return '';
+    const p = store.progress[L.song], d = difficulty(i), st = store.stats[L.song];
+    return `<li><button class="lvl${p ? ' done' : ''}" type="button" data-i="${i}">
       <span class="num">${i + 1}</span><span class="nm">${L.name}</span>
       <span class="meta"><span title="Difficulty">${'●'.repeat(d)}${'○'.repeat(5 - d)}</span>
       ${st && st.attempts ? `<span class="deaths" title="Deaths and attempts">☠ ${st.deaths} · ${st.attempts} tr${st.attempts === 1 ? 'y' : 'ies'}</span>` : ''}
-      <span class="stars">${open ? (p ? `${p.pct}% ` : '') + starHtml(p ? p.stars : 0) : 'Locked'}</span></span></button></li>`;
+      <span class="stars">${p ? `${p.pct}% ` : ''}${starHtml(p ? p.stars : 0)}</span></span></button></li>`;
   }).join('');
 }
-$('levels').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b && !b.disabled) play(+b.dataset.i); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b) play(+b.dataset.i); });
 
 /* ---------- pitch detection (YIN) ---------- */
 let audio, analyser, buf, yinD, yinC, micStream, micSrc;
@@ -1069,8 +1090,9 @@ function crash() {
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
   // blame the note you hit, or in a gap the note coming up
   respawnAt = bonfires[lit];
-  const st = stat(L.song); st.deaths++; persist();
+  const won = unlocking(() => { stat(L.song).deaths++; persist(); });
   $('banner').textContent = 'Extinguished';
+  for (const name of won) { $('banner').insertAdjacentHTML('beforeend', `<small>${name} unlocked</small>`); freeze = 3.6; }
   if (run) {
     const b = document.createElement('button');
     b.type = 'button'; b.innerHTML = 'Report <span class="kbd">R</span>'; b.onclick = sendReport;
@@ -1107,7 +1129,7 @@ function finish() {
   const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 && crashes === 0 ? 1 : 0);
   const st = stat(L.song); st.clears++; persist();
   const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
-  if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); }
+  const won = unlocking(() => { if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); } });
   const title = stars === 3 ? 'Flawless' : stars === 2 ? 'Well sung' : 'Through the dark';
   const next = curLvl + 1 < LEVELS.length ? curLvl + 1 : null;
   const fit = suggestRoot();
@@ -1116,7 +1138,7 @@ function finish() {
   showCard(title, `<div class="stars">${starHtml(stars)}</div>
     <p><b>${pct}%</b> of the souls (${got} of ${gems.length}) · ☠ ${crashes} this run</p>
     <p class="dim">This song: ${st.attempts} attempt${st.attempts === 1 ? '' : 's'}, ☠ ${st.deaths} death${st.deaths === 1 ? '' : 's'}, cleared ${st.clears}×</p>
-    ${best && prev ? '<p>New best!</p>' : ''}${tip ? `<p>${tip}</p>` : ''}
+    ${best && prev ? '<p>New best!</p>' : ''}${won.map(name => `<p><b>${name}</b> unlocked</p>`).join('')}${tip ? `<p>${tip}</p>` : ''}
 `, [
     ...(fit ? [{ label: `Try again as ${noteName(fit.to)}`, primary: true, fn: () => { useRoot(fit.to); play(curLvl); } }] : []),
     ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: !fit, fn: () => play(next) }] : []),
