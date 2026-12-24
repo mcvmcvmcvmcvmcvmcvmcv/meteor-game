@@ -72,6 +72,11 @@ h1 b{color:var(--note);font-weight:400}
 .hostnote{margin:12px 0 0;padding:10px 12px;border:2px solid #5a4a30;background:rgba(50,34,16,.5);color:var(--hit);font-size:14px;max-width:68ch}
 #settings{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:0;background:var(--panel)}
 #settings .sep{flex-basis:100%;height:0}
+.calM{position:relative;height:22px;margin:4px 0 0;background:#2a2026;border:2px solid #4a3a3a;overflow:hidden}
+.calM i{display:block;height:100%;width:0;background:#6a4a3a}
+.calM.on i{background:var(--hit)}
+.calM b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--ink)}
+#calLine{display:block;width:100%;height:36px;margin:0;cursor:pointer}
 #levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin:16px 0 0;padding:0;list-style:none}
 .lvl{border-width:2px;width:100%;height:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;padding:12px 14px;border-radius:0;background:rgba(23,17,22,.94)}
 .lvl .num{grid-row:span 2;width:40px;height:40px;border-radius:0;display:grid;place-items:center;font-weight:800;background:#2a2026;color:var(--hit)}
@@ -174,6 +179,7 @@ h1 b{color:var(--note);font-weight:400}
         <label class="ctl">Input
           <select id="input"><option value="mic">Microphone</option><option value="mouse">Touch / mouse</option></select>
         </label>
+        <button id="calBtn" type="button">Calibrate mic</button>
         <label class="ctl" title="Moves your pitch into the octave of each note, so singing an octave off still counts"><input id="octFold" type="checkbox"> Any octave counts</label>
         <label class="ctl">Reference tone
           <select id="ref"><option value="on" selected>At the start and after each death</option><option value="off">Off</option></select>
@@ -403,6 +409,7 @@ SET.forEach(id => {
 });
 $('setBtn').addEventListener('click', () => {
   const open = $('settings').classList.toggle('hidden') === false;
+  showCalBtn();
   $('setBtn').setAttribute('aria-expanded', open);
 });
 $('resetProg').addEventListener('click', () => {
@@ -434,6 +441,7 @@ function yin(data, sr) {
   for (let i = 0; i < W; i++) rms += data[i] * data[i];
   rms = Math.sqrt(rms / W);
   level = level * 0.8 + rms * 0.2;
+  micNow = { rms, clar: 1 };
   if (rms < 2e-5) { if (MICDBG) Object.assign(MICDBG, { rms, peak: 0, clar: null, hz: null, sr }); return null; } // a mic still starting up sends pure silence
   for (let tau = 1; tau <= tauMax; tau++) {
     let s = 0;
@@ -447,6 +455,7 @@ function yin(data, sr) {
   const held = recent.length > 0;
   let clar = 1, tau = -1;
   for (let t = tauMin; t <= tauMax; t++) clar = Math.min(clar, yinC[t]);
+  micNow.clar = clar;
   if (clar < (held ? CLEAR_HOLD : CLEAR_START)) {
     // the shortest period about as good as the best one: longer ones are the same note heard octaves down
     const ok = Math.max(0.15, clar + 0.08);
@@ -462,7 +471,8 @@ function yin(data, sr) {
   const now = performance.now(), fdt = Math.min(0.1, (now - (micFloorAt || now)) / 1000); micFloorAt = now;
   noPitchFor = tau < 0 ? noPitchFor + fdt : 0;
   micFloor = Math.max(2e-5, micFloor == null ? rms : rms < micFloor ? micFloor + (rms - micFloor) * 0.3 : noPitchFor > 1 ? micFloor * Math.exp(fdt * 0.7) : micFloor);
-  const gate = Math.min(0.012, Math.max(0.00012, micFloor * (held ? 1.3 : 2)));
+  // Once the mic is calibrated, its measured line is used instead of this running guess.
+  const gate = micCal ? micCal.line * (held ? 0.65 : 1) : Math.min(0.012, Math.max(0.00012, micFloor * (held ? 1.3 : 2)));
   if (MICDBG) { let pk = 0; for (let i = 0; i < W; i++) pk = Math.max(pk, Math.abs(data[i])); Object.assign(MICDBG, { rms, peak: pk, clar, hz: null, sr, floor: micFloor, gate }); }
   if (tau < 0 || rms < gate) return null;
   const a = yinC[tau - 1], b = yinC[tau], c = yinC[tau + 1] ?? b;
@@ -487,8 +497,8 @@ function showMicDbg() {
     `audio ${audio ? audio.state + ' ' + audio.sampleRate + 'Hz' : 'none'}  analyser ${!!analyser}`,
     `track ${tr ? `${tr.readyState}${tr.muted ? ' MUTED' : ''}${tr.enabled ? '' : ' DISABLED'} "${(tr.label || '').slice(0, 28)}"` : 'none'}`,
     `settings sr ${st.sampleRate ?? '-'} ch ${st.channelCount ?? '-'} agc ${st.autoGainControl ?? '-'} ec ${st.echoCancellation ?? '-'} ns ${st.noiseSuppression ?? '-'}`,
-    `rms ${f(MICDBG.rms, 4)} (needs ${f(MICDBG.gate, 4)}, room ${f(MICDBG.floor, 4)})  peak ${f(MICDBG.peak)}`,
-    `clarity ${f(MICDBG.clar)} (needs <0.15)`,
+    `rms ${f(MICDBG.rms, 4)} (needs ${f(MICDBG.gate, 4)}, ${micCal ? 'calibrated' : 'room ' + f(MICDBG.floor, 4)})  peak ${f(MICDBG.peak)}`,
+    `clarity ${f(MICDBG.clar)} (needs <0.3, <0.35 once heard)`,
     `heard ${MICDBG.hz ? MICDBG.hz.toFixed(1) + 'Hz ' + noteName(Math.round(69 + 12 * Math.log2(MICDBG.hz / 440))) : '-'}  pitch ${pitch == null ? '-' : noteName(Math.round(pitch))}`,
   ].join('\n');
 }
@@ -530,6 +540,8 @@ async function startMic(li = 0) {
     audio = audio || new AudioContext();
     micFloor = null; // a new mic: learn its background level afresh
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    // a calibration only fits the mic it was made with
+    micCal = store.mic && store.mic.label === micLabel() ? store.mic : null;
     const src = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
@@ -554,10 +566,11 @@ async function startMic(li = 0) {
 }
 function releaseMic() {
   if (micStream) micStream.getTracks().forEach(tr => tr.stop());
-  micStream = null; analyser = null;
+  micStream = null; analyser = null; micNow = null;
 }
 
 let level = 0, recent = [], unvoiced = 0, mouseMidi = null, micFloor = null, micFloorAt = 0, noPitchFor = 0;
+let micCal = null, micNow = null; // this mic's calibration { label, room, voice, line }, and its latest reading
 function readPitch() {
   if ($('input').value === 'mouse') { level = mouseMidi == null ? 0 : 0.2; return mouseMidi; }
   let f;
@@ -577,7 +590,78 @@ function readPitch() {
   if (recent.length > 5) recent.shift();
   return median(recent);
 }
+// Calibrated, the game knows how loud you sing, so it can tell a pitch it can't make out from silence.
+const soundsLikeSinging = () => !!micCal && !!analyser && $('input').value === 'mic' && level >= Math.max(micCal.line, micCal.voice * 0.3);
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+
+/* ---------- microphone calibration: a moment of silence, then a held note ---------- */
+const micLabel = () => micStream?.getAudioTracks()[0]?.label || '';
+const showCalBtn = () => $('calBtn').classList.toggle('hidden', !!nativeMic || micBlocked() || $('input').value !== 'mic');
+$('input').addEventListener('input', showCalBtn);
+const CAL_QUIET = 2, CAL_SING = 2.5, CAL_GIVE_UP = 12; // seconds
+let cal = null;
+const endCal = () => { cal = null; hideCard(); };
+const calMeter = '<div class="calM"><i></i></div>';
+$('calBtn').addEventListener('click', async () => {
+  audio = audio || new AudioContext();
+  watchAudio();
+  const unlocking = audio.state !== 'running' ? audio.resume() : null;
+  if (!(await startMic())) return;
+  if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
+  micCal ? calAdjust() : calStart();
+});
+function calStart() {
+  cal = { phase: 'quiet', at: 0, room: [], voice: [], sung: 0 };
+  showCard('Be silent', calMeter, [{ label: 'Cancel', fn: endCal }]);
+}
+const pct = (a, q) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * q)];
+const dB = x => 20 * Math.log10(Math.max(x, 1e-6));
+// the measured levels, with a slider for the line a voice must pass to be heard
+function calAdjust() {
+  const from = Math.round(dB(micCal.room) - 10), to = Math.round(dB(micCal.voice) + 15);
+  cal = { phase: 'adjust', from, to };
+  showCard('Calibrated', `<div class="calM"><i></i><b></b></div><input id="calLine" type="range" min="${from}" max="${to}" step="0.5" value="${dB(micCal.line)}" aria-label="How loud counts as singing">`, [
+    { label: 'Done', primary: true, fn: endCal },
+    { label: 'Again', fn: calStart },
+    { label: 'Automatic', fn: () => { micCal = null; delete store.mic; persist(); endCal(); } },
+  ]);
+  $('calLine').addEventListener('input', e => { micCal.line = 10 ** (e.target.value / 20); persist(); });
+}
+function calFail() {
+  cal = null;
+  showCard('Too quiet', '<p>Your voice was lost in the room.</p>', [{ label: 'Again', primary: true, fn: calStart }, { label: 'Cancel', fn: hideCard }]);
+}
+function calTick(dt) {
+  if (!cal) return;
+  if (!analyser) { endCal(); return; } // the mic went away
+  if (!micNow) return;
+  const m = $('card').querySelector('.calM'), fill = k => { m.firstChild.style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
+  if (cal.phase === 'adjust') {
+    const at = x => (dB(x) - cal.from) / (cal.to - cal.from);
+    fill(at(level)); m.classList.toggle('on', level >= micCal.line);
+    m.lastChild.style.left = `${at(micCal.line) * 100}%`;
+    return;
+  }
+  cal.at += dt;
+  if (cal.phase === 'quiet') {
+    if (cal.at > 0.4 && micNow.rms > 2e-5) cal.room.push(micNow.rms); // skip the click that started it
+    fill(cal.at / CAL_QUIET);
+    if (cal.at < CAL_QUIET) return;
+    cal.quiet = Math.max(2e-5, pct(cal.room, 0.8) || 0);
+    cal.phase = 'sing'; cal.at = 0;
+    showCard('Hold a note', calMeter, [{ label: 'Cancel', fn: endCal }]);
+    $('card').querySelector('.calM').classList.add('on');
+    return;
+  }
+  if (micNow.clar < 0.3 && micNow.rms > cal.quiet * 1.5) { cal.voice.push(micNow.rms); cal.sung += dt; }
+  fill(cal.sung / CAL_SING);
+  if (cal.sung >= CAL_SING) {
+    // The line sits between the room and the voice, nearer the room: notes get far quieter than a comfortable held one.
+    const room = cal.quiet, voice = pct(cal.voice, 0.3);
+    micCal = store.mic = { label: micLabel(), room, voice, line: room ** 0.7 * voice ** 0.3 };
+    persist(); calAdjust();
+  } else if (cal.at > CAL_GIVE_UP) calFail();
+}
 
 /* ---------- the cave: built from the song ---------- */
 const LEAD = 3;          // seconds of open cave before the first note
@@ -661,12 +745,13 @@ let mode = 'menu', t = 0, last = 0, clock = 0, freeze = 0;
 // Going quiet (a breath, a consonant): float this long, then fall, speeding up by QUIET_FALL semitones/s each second.
 // From mid-gap that's about 1.1 s of silence before the floor on Auld lang syne: room for a quick breath, not a full one.
 const QUIET_FLOAT = 0.5, QUIET_FALL = 4;
+const LOUD_FLOAT = 1;    // calibrated: still loud but with no clear pitch, float this long before that counts as quiet
 const SOUL_REACH = 0.45; // a soul is gathered within this share of the wall distance from the note
 const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
 const BREATH_REFILL = 12;  // …and refills from empty in this long
 let breath = 0, holdIn = false, breathLock = false, hovering = false;
-let hm = 48, hv = 0, silentFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
+let hm = 48, hv = 0, silentFor = 0, unheardFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
 let activeTone = null, toneNote = null;
 let voice = { sum: 0, n: 0, ema: 0, hinted: false };
@@ -1043,11 +1128,13 @@ function step(dt) {
   } else if (p != null) {
     // a voice that starts after a pause puts the meteor straight at its pitch; while singing it follows smoothly
     const k = silentFor > 0.12 ? 1 : 1 - Math.exp(-dt * 16);
-    silentFor = 0;
+    silentFor = unheardFor = 0;
     const nm = hm + (Math.max(fl, Math.min(ce, p)) - hm) * k;
     hv = k === 1 ? 0 : (nm - hm) / dt; hm = nm;
   } else {
-    silentFor += dt; // hover a moment, then sink (but not during the run-up after a crash)
+    silentFor += dt; unheardFor += dt;
+    if (unheardFor < LOUD_FLOAT && soundsLikeSinging()) silentFor = Math.min(silentFor, 0.15);
+    // hover a moment, then sink (but not during the run-up after a crash)
     hv = silentFor > QUIET_FLOAT && t >= safeUntil ? Math.max(-6, Math.min(0, hv) - QUIET_FALL * dt) : hv * Math.exp(-dt * 10);
     hm += hv * dt;
   }
@@ -1090,6 +1177,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
   pitch = readPitch();
   showMicDbg();
+  calTick(dt);
   if (mode === 'play') step(dt);
   else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); }
   else if (mode === 'menu') { // the meteor idles through a gentle cave behind the level list
