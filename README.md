@@ -13,7 +13,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
 - **Your range:** the game opens on a screen where you pick your range: deep bass, bass, baritone, tenor, alto or soprano. Each shows the lowest and highest note you'd sing across all the songs on show, locked ones included (A2–E4 for a baritone; Auld lang syne alone is C3–D4). Your last pick is highlighted, and **Your voice** in the menu still fine-tunes it a semitone at a time.
 - **The campaign:** you start with one song. The next isn't shown at all until you unlock it:
   1. Auld lang syne
-  2. Do re mi (die 25 times on Auld lang syne, or beat it)
+  2. Major (die 25 times on Auld lang syne, or beat it)
   3. O come, O come, Emmanuel
   4. The leaving of Liverpool
   5. The parting glass
@@ -27,11 +27,12 @@ The game itself explains nothing: the menu is just the title, the levels and Set
 
   From the third on, you unlock each by beating the one before. `CAMPAIGN` near the top of the level list in `index.html` sets the songs, their order and the deaths. **Reset progress** in Settings starts it over.
 
-  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to have the campaign's songs all unlocked, plus Do re mi narrow (the same treatment as the hard Auld lang syne) and Ode to joy (the choral melody from Beethoven's Ninth, sung to Schiller's German words). `SONGBOOK_EXTRA` picks those. Progress is saved per song, so it carries over between the two addresses.
+  Add `?songbook` to the address (https://mcvmcvmcvmcvmcvmcvmcv.github.io/meteor-game/?songbook) to have the campaign's songs all unlocked, plus Major narrow (the same treatment as the hard Auld lang syne) and Ode to joy (the choral melody from Beethoven's Ninth, sung to Schiller's German words). `SONGBOOK_EXTRA` picks those. Progress is saved per song, so it carries over between the two addresses.
 
   Still in the game but hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy.
 
   Where the newer songs come from:
+  - Major is the major scale, down and back up, sung to the opening lines of the Dies irae, a 13th-century Latin hymn: "Day of wrath, that day will turn the world to glowing ash."
   - The leaving of Liverpool is a traditional sailors' song, but it was only written down around 1940 and first published in 1951 (by William Doerflinger, from the singing of Richard Maitland). Check its rights before selling the game.
   - The parting glass (verse 1) is traditional, from the 18th century.
   - O virtus Sapientiae is by Hildegard von Bingen (12th century). The notes follow a published transcription of the Riesencodex manuscript, checked against a second one. Chant has no written rhythm, so the note lengths are ours: even notes, with room to breathe at the end of each phrase.
@@ -65,7 +66,7 @@ Every song is public domain or traditional. The melodies were checked against pu
 Each level can have its own theme (`THEMES` in `index.html`, picked by a level's `theme`); without one it's the cave. A theme changes only how a level looks, never its walls or timing.
 
 - **Auld lang syne** (both versions) is still the cave, but it opens on a burnt-out night: range behind range of jagged black mountains against a smouldering sky, and embers falling through the open air.
-- **Do re mi** (both versions) crosses an Alpine pass on a grey, rainy day, under an overhang of cave rock and over a slope of pines, with snowy peaks, wooded hills and the silhouette of a ruined castle behind.
+- **Major** (both versions) crosses an Alpine pass on a grey, rainy day, under an overhang of cave rock and over a slope of pines, with snowy peaks, wooded hills and the silhouette of a ruined castle behind.
 - **The leaving of Liverpool** follows the west coast of Ireland in a drizzle, under cave rock and over wet grass, with sea cliffs, walled fields, the silhouettes of a ruined abbey and its round tower, standing stones, wind-bent hawthorns and a tall ship on the horizon.
 
 Pixel art. The cave, meteor and souls are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles and Extinguished; both come from Google Fonts. The meteor is a small rock wrapped in fire drawn fresh every frame from a heat field, so it flickers and its tail streams and waves behind it; it lights the cave around it. The app icon is the same meteor.
