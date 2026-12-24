@@ -576,6 +576,8 @@ function releaseMic() {
 }
 
 let level = 0, recent = [], unvoiced = 0, mouseMidi = null, micFloor = null, micFloorAt = 0, noPitchFor = 0;
+const CRACKLE = 0.4; // seconds an octave drop must last to be believed
+let steady = null, steadyAt = 0, crackleAt = 0; // the last steadily held pitch, and when a crackle in it began
 let micCal = null, micNow = null; // this mic's calibration { label, room, voice, line }, and its latest reading
 function readPitch() {
   if ($('input').value === 'mouse') { level = mouseMidi == null ? 0 : 0.2; return mouseMidi; }
@@ -590,10 +592,20 @@ function readPitch() {
     analyser.getFloatTimeDomainData(buf);
     f = yin(buf, audio.sampleRate);
   }
-  if (!f) { if (++unvoiced > 3) recent = []; return recent.length ? median(recent) : null; }
+  if (!f) { if (++unvoiced > 3) { recent = []; crackleAt = 0; } return recent.length ? median(recent) : null; }
   unvoiced = 0;
-  recent.push(69 + 12 * Math.log2(f / 440));
+  // A steady voice can crackle: for up to about 0.2 s every other vibration comes out different, which measures as
+  // the same note an octave down though nobody hears it that way. No song here drops an octave, so when a steady
+  // voice seems to, keep it where it was, and only believe the drop if it lasts.
+  const now = performance.now();
+  let p = 69 + 12 * Math.log2(f / 440);
+  if (steady != null && now - steadyAt < 2000 && Math.abs(steady - 12 - p) < 2.5) {
+    crackleAt = crackleAt || now;
+    if (now - crackleAt < CRACKLE * 1000) p += 12;
+  } else crackleAt = 0;
+  recent.push(p);
   if (recent.length > 5) recent.shift();
+  if (recent.length === 5 && Math.max(...recent) - Math.min(...recent) < 2.5) { steady = median(recent); steadyAt = now; }
   return median(recent);
 }
 // Calibrated, the game knows how loud you sing, so it can tell a pitch it can't make out from silence.
@@ -877,7 +889,7 @@ function recFrame(now) {
   if (!run) return;
   const v = t - lag, b = bandAt(v), n = noteAt(v), m = $('input').value === 'mic' && micNow || {};
   run.frames.push([r4(t), audio ? +audio.currentTime.toFixed(4) : null, Math.round(now), r4(hm), r4(pitch), r4(m.hz), r4(m.rms), r4(m.clar), r4(m.gate), r4(b[0]), r4(b[1]), n ? n.midi : null,
-    (hovering ? 1 : 0) | (unheardFor > 0 && soundsLikeSinging() ? 2 : 0) | (v < safeUntil ? 4 : 0)]);
+    (hovering ? 1 : 0) | (unheardFor > 0 && soundsLikeSinging() ? 2 : 0) | (v < safeUntil ? 4 : 0) | (crackleAt ? 8 : 0)]);
   if (run.frames.length > FRAMES_KEPT) run.frames.splice(0, 5000);
   if (mode !== 'crash') return;
   const R = run;
@@ -912,7 +924,7 @@ function makeReport() {
     settings: store.settings, song: L.song, tempo: L.tempo, tol, lag: LAG, range: [lo, hi],
     mic: tr ? { label: tr.label, state: tr.readyState, muted: tr.muted, ...tr.getSettings?.(), deviceId: undefined, groupId: undefined } : null,
     calibration: micCal, floor: micFloor, audio: audio ? { rate: audio.sampleRate, state: audio.state, latency: audio.baseLatency } : null,
-    run: run.sum, events: run.events, columns: FRAME_COLS, flags: '1 holding breath, 2 loud but unclear, 4 safe after waking', frames: run.frames, runs, clip: clip && packClip(clip),
+    run: run.sum, events: run.events, columns: FRAME_COLS, flags: '1 holding breath, 2 loud but unclear, 4 safe after waking, 8 octave drop', frames: run.frames, runs, clip: clip && packClip(clip),
   });
 }
 const touchScreen = matchMedia('(pointer:coarse)');

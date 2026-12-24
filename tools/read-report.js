@@ -40,9 +40,9 @@ if (R.clip) {
 const last = R.run.deaths.length ? R.run.deaths[R.run.deaths.length - 1].t : F[F.length - 1][c.t];
 let endI = F.length - 1; while (endI > 0 && Math.abs(F[endI][c.t] - last) > 1e-3) endI--;
 let i = endI; while (i > 0 && F[i][c.t] > last - secs && F[i - 1][c.t] <= F[i][c.t]) i--;
-print(`\nbefore the last death (flags: ${R.flags})\n      t   meteor    cave       note  pitch    raw     rms    gate   clar flags | replay raw  clar`);
+print(`\nbefore the last death (flags: ${R.flags})\n      t   meteor    cave       note  pitch    raw     rms    gate   clar flags | replay pitch  clar`);
 for (let k = i; k <= endI; k += endI - k > 20 ? 4 : 1) {
   const r = F[k], q = heard.get(r);
-  print(`${f(r[c.t])} ${f(r[c.meteor])} ${f(r[c.bandLo], 1, 6)}-${f(r[c.bandHi], 1, 4)} ${f(r[c.note], 0, 5)} ${f(r[c.pitch], 1, 6)} ${f(midi(r[c.hz]), 1, 6)} ${f(r[c.rms], 4)} ${f(r[c.gate], 4)} ${f(r[c.clarity], 2, 6)} ${f(r[c.flags], 0, 4)}  | ${q ? f(midi(q.hz), 1, 8) + ' ' + f(q.clar, 2, 6) : ''}`);
+  print(`${f(r[c.t])} ${f(r[c.meteor])} ${f(r[c.bandLo], 1, 6)}-${f(r[c.bandHi], 1, 4)} ${f(r[c.note], 0, 5)} ${f(r[c.pitch], 1, 6)} ${f(midi(r[c.hz]), 1, 6)} ${f(r[c.rms], 4)} ${f(r[c.gate], 4)} ${f(r[c.clarity], 2, 6)} ${f(r[c.flags], 0, 4)}  | ${q ? f(q.p, 1, 10) + ' ' + f(q.clar, 2, 6) : ''}`);
 }
 for (const [t, , what] of R.events.slice(-6)) print(`event ${f(t)} s: ${what}`);
