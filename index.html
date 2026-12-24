@@ -102,10 +102,18 @@ h1 b{color:var(--note);font-weight:400}
 #banner.show{opacity:1}
 #banner button{display:block;margin:16px auto 0;font-family:var(--px);letter-spacing:0;text-shadow:none}
 #banner.died.show button{pointer-events:auto}
-#banner.died{left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);padding:26px 16px;transition:opacity .9s;
-  background:linear-gradient(90deg,transparent,rgba(8,3,5,.82) 18%,rgba(8,3,5,.82) 82%,transparent);
-  font-family:var(--gothic);font-weight:400;letter-spacing:.04em;color:#c8242c;
-  font-size:clamp(48px,11vw,104px);line-height:1;text-shadow:4px 4px 0 #000}
+/* a death: the word is on fire, and goes out a letter at a time while the cave around it dims */
+#banner.died{left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);padding:26px 16px;transition:none;
+  background:rgba(6,4,7,.5);box-shadow:0 0 0 200vmax rgba(6,4,7,.5);
+  font-family:var(--gothic);font-weight:400;letter-spacing:.04em;font-size:clamp(48px,11vw,104px);line-height:1}
+#banner .word{display:block;white-space:nowrap}
+#banner .word i{font-style:normal;color:#64565a;text-shadow:4px 4px 0 #000;animation:goOut .95s steps(9) var(--d) backwards}
+@keyframes goOut{
+  0%{color:#fff4d6;text-shadow:4px 4px 0 #000,0 0 26px rgba(255,170,80,.75)}
+  25%{color:#ffd27a;text-shadow:4px 4px 0 #000,0 0 24px rgba(224,112,42,.7)}
+  55%{color:#e0702a;text-shadow:4px 4px 0 #000,0 0 14px rgba(224,112,42,.45)}
+  80%{color:#8a3a1c;text-shadow:4px 4px 0 #000,0 0 4px rgba(168,68,28,.2)}
+}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .4s;
   font-family:var(--gothic);letter-spacing:.06em;font-size:40px;color:#ffb347;text-shadow:3px 3px 0 #000}
 #toast.show{opacity:1}
@@ -166,7 +174,7 @@ h1 b{color:var(--note);font-weight:400}
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
 @media(max-width:600px){h1{font-size:40px}.hstat{padding:5px 8px;gap:5px}.meter{width:46px}#lvlName{font-size:15px}#card{padding:18px}}
 @media(max-height:500px){#card{padding:14px 18px;max-width:min(640px,100%)}#card .stars{font-size:34px}}
-@media(prefers-reduced-motion:reduce){#banner{transition:none}.appear{animation:none}}
+@media(prefers-reduced-motion:reduce){#banner{transition:none}.appear,#banner .word i{animation:none}#banner .word i{color:var(--note)}}
 </style>
 </head>
 <body>
@@ -1085,7 +1093,8 @@ function crash() {
   crashes++; mode = 'crash'; freeze = 2.2; stopTone(); hushSinger();
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
   const won = unlocking(() => { stat(L.song).deaths++; persist(); });
-  $('banner').textContent = 'Extinguished';
+  // no letter waits for its neighbour: fire dies in patches
+  $('banner').innerHTML = `<span class="word" role="img" aria-label="Extinguished">${[...'Extinguished'].map((c, i) => `<i style="--d:${(0.15 + 0.85 * ((i * 7 + 4) % 12) / 11).toFixed(2)}s">${c}</i>`).join('')}</span>`;
   for (const name of won) { $('banner').insertAdjacentHTML('beforeend', `<small>${name} unlocked</small>`); freeze = 3.6; }
   if (run) {
     const b = document.createElement('button');
