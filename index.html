@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>Meteor</title>
-<meta name="claude:search" content="Meteor is a pixel-art singing game: you steer a burning meteor through a dark cave whose gaps follow the notes of a song, gathering pale souls and resting at bonfires. Here it plays with touch or mouse; on its own site you steer by singing into a microphone. Unforgiving, Souls-like difficulty over a campaign of songs that begins with Auld lang syne. A pitch trainer crossed with a cave-flying arcade game.">
+<meta name="claude:search" content="Meteor is a pixel-art singing game: you steer a burning meteor through a dark cave whose gaps follow the notes of a song, gathering pale souls. Here it plays with touch or mouse; on its own site you steer by singing into a microphone. Unforgiving, Souls-like difficulty over a campaign of songs that begins with Auld lang syne. A pitch trainer crossed with a cave-flying arcade game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -819,30 +819,24 @@ function drawCalFire(k) {
 const LEAD = 3;          // seconds of open cave before the first note
 const RAMP = 0.5;        // walls close in over this long before a note
 const GRACE = 0.25;      // …and finish closing just after it starts (voices and mics lag a little)
-const RESPAWN = 2.4;     // seconds of run-up after a crash
-const BONFIRE_GAP = 15; // seconds of song at least between bonfires (checkpoints)
-let bonfires = [], lit = 0;
-let curLvl = -1, L = null, notes = [], starts = [], lineStart = [], gems = [], lo = 40, hi = 56, tol = 1.5, songEnd = 0;
+const RESPAWN = 2.4;     // seconds of run-up when a crash sends you back to the start
+let curLvl = -1, L = null, notes = [], starts = [], gems = [], lo = 40, hi = 56, tol = 1.5, songEnd = 0;
 function build(li) {
   curLvl = li; L = LEVELS[li];
   const spb = 60 / L.tempo, root = +$('root').value;
   tol = L.tol / 100;
-  notes = []; lineStart = [];
+  notes = [];
   let at = LEAD, line = 0;
   for (const [s, b, lyr, eol] of SONGS[L.song]) {
     if (s !== null) {
       const n = { midi: root + s, start: at, end: at + b * spb, lyr, line };
       notes.push(n);
-      if (!lineStart[line]) lineStart[line] = n;
     }
     if (eol) line++;
     at += b * spb;
   }
   songEnd = at + 2;
   starts = notes.map(n => n.start);
-  // bonfires: the song's start, then a line start whenever BONFIRE_GAP has passed (not right before the end)
-  bonfires = [notes[0]];
-  for (const n of lineStart) if (n && n.start - bonfires[bonfires.length - 1].start >= BONFIRE_GAP && at - n.start >= 8) bonfires.push(n);
   const ms = notes.map(n => n.midi);
   lo = Math.min(...ms) - 5; hi = Math.max(...ms) + 7;
   while (hi - lo < 18) { lo -= 0.5; hi += 0.5; }
@@ -907,7 +901,7 @@ const CONTACT = 0.05;    // seconds of wall contact that count as a crash
 const BREATH_HOLD = 1.5;   // a full breath meter hovers this long…
 const BREATH_REFILL = 12;  // …and refills from empty in this long
 let breath = 0, holdIn = false, breathLock = false, hovering = false;
-let hm = 48, hv = 0, silentFor = 0, unheardFor = 0, contact = 0, crashes = 0, safeUntil = 0, respawnAt = null;
+let hm = 48, hv = 0, silentFor = 0, unheardFor = 0, contact = 0, crashes = 0, safeUntil = 0;
 let pitch = null, shown = null, scraping = false, shake = 0, trail = [], parts = [], inTolNow = false;
 let activeTone = null, toneNote = null;
 let voice = { sum: 0, n: 0, ema: 0, hinted: false };
@@ -953,9 +947,9 @@ async function play(li) {
   build(li);
   stat(L.song).attempts++; persist();
   // you start mid-cave and find the first note yourself
-  t = 0; hm = (lo + hi) / 2; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 0; breathLock = false; safeUntil = 0; lit = 0; // the breath meter starts empty
+  t = 0; hm = (lo + hi) / 2; hv = 0; silentFor = 0; contact = 0; crashes = 0; breath = 0; breathLock = false; safeUntil = 0; // the breath meter starts empty
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
-  trail = []; parts = []; shake = 0; respawnAt = null;
+  trail = []; parts = []; shake = 0;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
   $('menu').classList.add('hidden'); $('range').classList.add('hidden'); $('mic').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
@@ -1090,8 +1084,6 @@ const reportButton = () => run ? [{ label: 'Report', fn: sendReport }] : [];
 function crash() {
   crashes++; mode = 'crash'; freeze = 2.2; stopTone(); hushSinger();
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
-  // blame the note you hit, or in a gap the note coming up
-  respawnAt = bonfires[lit];
   const won = unlocking(() => { stat(L.song).deaths++; persist(); });
   $('banner').textContent = 'Extinguished';
   for (const name of won) { $('banner').insertAdjacentHTML('beforeend', `<small>${name} unlocked</small>`); freeze = 3.6; }
@@ -1115,10 +1107,10 @@ function respawn() {
     ]);
     return;
   }
-  const cp = respawnAt;
+  const cp = notes[0]; // there are no checkpoints: every death starts the song again
   // wake mid-cave, not on the note
   t = Math.max(0, cp.start - RESPAWN); hm = (lo + hi) / 2; hv = 0; silentFor = 0; contact = 0; safeUntil = cp.start; breath = 0; breathLock = false; // you wake with no breath
-  for (const g of gems) if (g.t >= t) g.got = false;
+  for (const g of gems) g.got = false;
   trail = []; mode = 'play'; last = performance.now();
   $('banner').classList.remove('show', 'died');
   if ($('ref').value === 'on') playRef(cp.midi, 0.15);
@@ -1128,7 +1120,7 @@ function finish() {
   mode = 'done'; stopTone(); dropSinger(); keepAwake(false);
   const got = gems.filter(g => g.got).length, pct = Math.round(100 * got / gems.length);
   if (run) { run.sum.cleared = pct; saveRuns(); }
-  const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 && crashes === 0 ? 1 : 0);
+  const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 ? 1 : 0);
   const st = stat(L.song); st.clears++; persist();
   const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
   const won = unlocking(() => { if (best) { store.progress[L.song] = { stars: Math.max(stars, prev?.stars || 0), pct: Math.max(pct, prev?.pct || 0) }; persist(); } });
@@ -1437,7 +1429,6 @@ function step(dt) {
   trail.push({ t: v, m: hm });
   while (trail.length && trail[0].t < v - 3) trail.shift();
   if (Math.random() < dt * 14) parts.push({ x: heliX() - (4 + Math.random() * 10) * P, y: yOf(hm) + (Math.random() - 0.5) * 6 * P, vx: -pps() * 0.7, vy: -40 - Math.random() * 60, life: 0.6, max: 0.6, c: Math.random() < 0.5 ? '#ffd27a' : '#e0702a', s: 2 });
-  while (lit + 1 < bonfires.length && v >= bonfires[lit + 1].start) { lit++; breath = 1; breathLock = false; toast('Bonfire Lit'); }
   if (contact >= CONTACT) crash();
   else if (t >= songEnd) finish();
   hud();
@@ -1584,32 +1575,6 @@ function sprite(rows, map, x, y, alpha = 1) {
 const SOUL = ['.sss.', 'sSWSs', 'sWWWs', 'sSWSs', '.sss.'];
 const SOUL_C = { s: '#4a6a7a', S: '#9cc8d4', W: '#eefaff' };
 const SOUL_DIM = { s: '#22303a', S: '#34464e', W: '#465a62' };
-const BONFIRE = [ // 12 wide, 17 tall, bottom-centred: a sword driven into a pile of logs
-  '.....hh.....',
-  '.....hh.....',
-  '...cccccc...',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  '.....Bb.....',
-  'w....Bb....w',
-  'Ww...Bb...wW',
-  '.Www.Bb.wwW.',
-  '...WwBbwW...',
-  '..wWaaaaWw..',
-  '.wwaaaaaaww.',
-];
-const BONFIRE_C = { h: C.wood, c: '#7a6a48', B: C.steel, b: C.steelLo, w: C.wood, W: C.woodHi, a: '#3a2e2c' };
-const FLAMES = [
-  ['...y...', '...o...', '..oOo..', '..oOo..', '.oOYOo.', '.oOYOo.', 'oOYYYOo', 'oOYYYOo', '.oOOOo.'],
-  ['....y..', '...oo..', '..oOo..', '.ooOOo.', '.oOYOo.', 'oOOYYo.', 'oOYYYOo', 'oOYYYOo', '.oOOOo.'],
-  ['..y....', '..oo...', '..oOo..', '.oOOoo.', '.oOYOo.', '.oYYOOo', 'oOYYYOo', 'oOYYYOo', '.oOOOo.'],
-];
-const FLAME_C = { o: C.emberLo, O: C.ember, Y: C.flame, y: C.flame };
 // a stepped disc: rows of pixels, for glows
 function disc(cx, cy, r, color) {
   ac.fillStyle = color;
@@ -1726,14 +1691,6 @@ function drawCourse(c0, cur) {
     if (g.t >= t) { ac.fillStyle = 'rgba(156,200,212,.10)'; ac.fillRect(x - 3, y - 2 + bob, 7, 5); ac.fillRect(x - 2, y - 3 + bob, 5, 7); }
     sprite(SOUL, g.t < t ? SOUL_DIM : SOUL_C, x - 2, y - 2 + bob);
   }
-  // bonfires on the cave floor, lit once you've reached them
-  bonfires.forEach((n, k) => {
-    const x = A(xOf(n.start - 0.35));
-    if (x < c0 - 20 || x > AW + 20) return;
-    const xc = Math.max(0, Math.min(AW - 1, x));
-    const y = Math.min(A(bottom()), wallBot[xc] ?? A(yOf(bandAt(n.start - 0.35)[0]) + halfH()));
-    drawBonfire(x, y, k <= lit);
-  });
   // the finish: a chequered column
   const fx = A(xOf(songEnd - 1.2));
   if (fx > c0 && fx < AW + 6) {
@@ -1775,24 +1732,6 @@ function drawFire(x, y, R, L) {
 }
 const ROCKCORE = ['.Rrr..', 'RRrrr.', 'Rrrrdd', 'rrrddd', '.rddd.'];
 const ROCKCORE_C = { R: '#9a6a44', r: '#5a3a2a', d: '#2a1a18' };
-function drawBonfire(x, y, on) {
-  const x0 = x - 6, y0 = y - BONFIRE.length;
-  if (on) {
-    const fl = Math.sin(clock * 9 + x) > 0 ? 1 : 0;
-    disc(x, y - 6, 18 + fl, 'rgba(224,112,42,.06)');
-    disc(x, y - 6, 12 + fl, 'rgba(224,112,42,.08)');
-    disc(x, y - 5, 7, 'rgba(255,170,80,.10)');
-  }
-  sprite(BONFIRE, BONFIRE_C, x0, y0);
-  if (on) {
-    const fr = FLAMES[Math.floor(clock * 9 + x) % 3];
-    sprite(fr, FLAME_C, x - 3, y - 2 - fr.length);
-    ac.fillStyle = C.steel; ac.fillRect(x0 + 5, y - 9, 1, 1); // the blade glints through the flames
-    if (Math.floor(clock * 4 + x) % 3 === 0) { ac.fillStyle = C.flame; ac.fillRect(x + ((clock * 7 + x) % 5 | 0) - 2, y - 13 - ((clock * 20) % 6 | 0), 1, 1); } // a rising spark
-  } else {
-    ac.fillStyle = '#5a4a40'; ac.fillRect(x - 1, y - 2, 2, 1);
-  }
-}
 function explode(x, y) {
   for (let k = 0; k < 46; k++) {
     const a = Math.random() * 6.28, sp = 60 + Math.random() * 260;
@@ -1878,7 +1817,6 @@ function drawProgress() {
   const x0 = Math.round(KBW() + 12), x1 = Math.round(W - 12 - safe.r), y = Math.round(hudH + 2), w = x1 - x0;
   ctx.fillStyle = '#2a2026'; ctx.fillRect(x0, y, w, 4);
   ctx.fillStyle = C.teal; ctx.fillRect(x0, y, Math.round(w * Math.min(1, t / songEnd)), 4);
-  bonfires.forEach((n, k) => { ctx.fillStyle = k <= lit ? C.ember : '#5a4a50'; ctx.fillRect(Math.round(x0 + w * n.start / songEnd) - 2, y - 3, 4, 10); });
 }
 
 /* ---------- touch / mouse input ---------- */
@@ -1965,7 +1903,7 @@ showRange();
   (img.decode ? img.decode() : Promise.resolve()).then(start, start);
 })();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get bonfires() { return bonfires; }, get lit() { return lit; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
