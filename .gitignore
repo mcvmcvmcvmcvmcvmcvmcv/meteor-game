@@ -1,1 +1,4 @@
 .DS_Store
+
+# saved reports contain a recording of the player
+meteor-report-*.json

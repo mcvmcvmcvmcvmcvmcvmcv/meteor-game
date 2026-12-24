@@ -104,6 +104,8 @@ h1 b{color:var(--note);font-weight:400}
   font-size:32px;font-weight:700;color:var(--bad);text-shadow:3px 3px 0 #000;pointer-events:none;opacity:0;transition:opacity .15s}
 #banner small{display:block;font-size:17px;color:var(--ink);font-weight:600}
 #banner.show{opacity:1}
+#banner button{display:block;margin:16px auto 0;font-family:var(--px);letter-spacing:0;text-shadow:none}
+#banner.died.show button{pointer-events:auto}
 #banner.died{left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);padding:26px 16px;transition:opacity .9s;
   background:linear-gradient(90deg,transparent,rgba(8,3,5,.82) 18%,rgba(8,3,5,.82) 82%,transparent);
   font-family:var(--gothic);font-weight:400;letter-spacing:.04em;color:#c8242c;
@@ -193,6 +195,7 @@ h1 b{color:var(--note);font-weight:400}
         </span>
         <span class="sep"></span>
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
+        <label class="ctl" id="recordCtl" title="Keeps every run on this device. After a death, press R to save a report. It includes the last 20 seconds of your microphone."><input id="record" type="checkbox"> Record runs</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
@@ -399,7 +402,7 @@ const OLD_ORDER = ['hot','mary','ode','twinkle','sleeping','jingle','row','grace
 let moved = false;
 for (const k of Object.keys(store.progress)) if (/^\d+$/.test(k)) { if (OLD_ORDER[k] && !store.progress[OLD_ORDER[k]]) store.progress[OLD_ORDER[k]] = store.progress[k]; delete store.progress[k]; moved = true; }
 store.settings = store.settings || {};
-const SET = ['root','input','octFold','ref','unlockAll']; // choir settings are off for now and not restored
+const SET = ['root','input','octFold','ref','unlockAll','record']; // choir settings are off for now and not restored
 const persist = () => { try { localStorage.setItem('pitchheli', JSON.stringify(store)); } catch {} };
 if (moved) persist();
 SET.forEach(id => {
@@ -410,6 +413,7 @@ SET.forEach(id => {
 $('setBtn').addEventListener('click', () => {
   const open = $('settings').classList.toggle('hidden') === false;
   showCalBtn();
+  $('recordCtl').classList.toggle('hidden', !!nativeMic);
   $('setBtn').setAttribute('aria-expanded', open);
 });
 $('resetProg').addEventListener('click', () => {
@@ -433,7 +437,7 @@ function renderLevels() {
 $('levels').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b && !b.disabled) play(+b.dataset.i); });
 
 /* ---------- pitch detection (YIN) ---------- */
-let audio, analyser, buf, yinD, yinC, micStream;
+let audio, analyser, buf, yinD, yinC, micStream, micSrc;
 function yin(data, sr) {
   const CLEAR_START = 0.3, CLEAR_HOLD = 0.35;
   const W = 1024, tauMin = Math.floor(sr / 1100), tauMax = Math.min(Math.floor(sr / 50), data.length - W - 1);
@@ -472,12 +476,13 @@ function yin(data, sr) {
   noPitchFor = tau < 0 ? noPitchFor + fdt : 0;
   micFloor = Math.max(2e-5, micFloor == null ? rms : rms < micFloor ? micFloor + (rms - micFloor) * 0.3 : noPitchFor > 1 ? micFloor * Math.exp(fdt * 0.7) : micFloor);
   // Once the mic is calibrated, its measured line is used instead of this running guess.
-  const gate = micCal ? micCal.line * (held ? 0.65 : 1) : Math.min(0.012, Math.max(0.00012, micFloor * (held ? 1.3 : 2)));
+  const gate = micNow.gate = micCal ? micCal.line * (held ? 0.65 : 1) : Math.min(0.012, Math.max(0.00012, micFloor * (held ? 1.3 : 2)));
   if (MICDBG) { let pk = 0; for (let i = 0; i < W; i++) pk = Math.max(pk, Math.abs(data[i])); Object.assign(MICDBG, { rms, peak: pk, clar, hz: null, sr, floor: micFloor, gate }); }
   if (tau < 0 || rms < gate) return null;
   const a = yinC[tau - 1], b = yinC[tau], c = yinC[tau + 1] ?? b;
   const shift = (a - 2 * b + c) ? (a - c) / (2 * (a - 2 * b + c)) : 0;
-  if (MICDBG) MICDBG.hz = sr / (tau + shift);
+  micNow.hz = sr / (tau + shift);
+  if (MICDBG) MICDBG.hz = micNow.hz;
   return sr / (tau + shift);
 }
 // ?mic shows what the microphone is hearing, for tracking down a phone where singing does nothing
@@ -542,7 +547,7 @@ async function startMic(li = 0) {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     // a calibration only fits the mic it was made with
     micCal = store.mic && store.mic.label === micLabel() ? store.mic : null;
-    const src = audio.createMediaStreamSource(micStream);
+    const src = micSrc = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
     src.connect(analyser);
@@ -565,6 +570,7 @@ async function startMic(li = 0) {
   }
 }
 function releaseMic() {
+  stopTape();
   if (micStream) micStream.getTracks().forEach(tr => tr.stop());
   micStream = null; analyser = null; micNow = null;
 }
@@ -804,7 +810,7 @@ async function play(li) {
   $('menu').classList.add('hidden'); $('range').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
   mode = 'play'; last = performance.now();
-  hud(); keepAwake(true);
+  hud(); keepAwake(true); recStart();
   if ($('ref').value === 'on') playRef(notes[0].midi, 0.3);
 }
 function toMenu() {
@@ -820,10 +826,109 @@ function pause() {
     { label: 'Resume', primary: true, fn: () => { hideCard(); mode = was; last = performance.now(); keepAwake(true); } },
     { label: 'Restart', fn: () => play(curLvl) },
     { label: 'Levels', fn: toMenu },
+    ...reportButton(),
   ]);
 }
 $('pauseBtn').addEventListener('click', pause);
 
+/* ---------- run recorder: with Settings ▸ Record runs on, a death can be saved as a report ---------- */
+// Everything stays on this device unless the player saves a report and sends it to someone.
+const TAPE = 20, RUNS_KEPT = 200, FRAMES_KEPT = 40000; // seconds of microphone, past runs, frames of this run (~11 min)
+const FRAME_COLS = ['t', 'audioTime', 'wallMs', 'meteor', 'pitch', 'hz', 'rms', 'clarity', 'gate', 'bandLo', 'bandHi', 'note', 'flags'];
+let run = null, tape = null;
+let runs = (() => { try { return JSON.parse(localStorage.getItem('meteor-runs') || '[]'); } catch { return []; } })();
+const saveRuns = () => { try { localStorage.setItem('meteor-runs', JSON.stringify(runs)); } catch {} };
+const r4 = x => x == null || !isFinite(x) ? null : +x.toPrecision(5);
+// the last TAPE seconds of the microphone, in a ring
+function startTape() {
+  if (tape || !micSrc || !micStream) return;
+  const node = audio.createScriptProcessor(2048, 1, 1);
+  const T = tape = { node, src: micSrc, ring: new Float32Array(Math.ceil(TAPE * audio.sampleRate)), at: 0, end: 0 };
+  node.onaudioprocess = e => {
+    const d = e.inputBuffer.getChannelData(0), n = T.ring.length, k = Math.min(d.length, n - T.at);
+    T.ring.set(d.subarray(0, k), T.at); T.ring.set(d.subarray(k), 0);
+    T.at = (T.at + d.length) % n; T.end = audio.currentTime;
+  };
+  micSrc.connect(node); node.connect(audio.destination); // it outputs silence, but only runs when connected
+}
+function stopTape() {
+  if (!tape) return;
+  tape.node.onaudioprocess = null;
+  try { tape.src.disconnect(tape.node); } catch {}
+  tape.node.disconnect(); tape = null;
+}
+function cutTape() {
+  if (!tape || !tape.end) return null;
+  const x = new Float32Array(tape.ring.length);
+  x.set(tape.ring.subarray(tape.at)); x.set(tape.ring.subarray(0, tape.at), x.length - tape.at);
+  return { samples: x, rate: audio.sampleRate, end: tape.end };
+}
+function recStart() {
+  run = null;
+  if (!$('record').checked || nativeMic) { stopTape(); return; }
+  if ($('input').value === 'mic') startTape(); else stopTape();
+  const sum = { at: new Date().toISOString(), song: L.song, root: +$('root').value, input: $('input').value, calibrated: !!micCal, deaths: [] };
+  run = { sum, frames: [], events: [], clip: null };
+  runs.push(sum); if (runs.length > RUNS_KEPT) runs = runs.slice(-RUNS_KEPT);
+  saveRuns();
+}
+function recEvent(what) { if (run) run.events.push([r4(t), Math.round(performance.now()), what]); }
+function recFrame(now) {
+  if (!run) return;
+  const v = t - lag, b = bandAt(v), n = noteAt(v), m = $('input').value === 'mic' && micNow || {};
+  run.frames.push([r4(t), audio ? +audio.currentTime.toFixed(4) : null, Math.round(now), r4(hm), r4(pitch), r4(m.hz), r4(m.rms), r4(m.clar), r4(m.gate), r4(b[0]), r4(b[1]), n ? n.midi : null,
+    (hovering ? 1 : 0) | (unheardFor > 0 && soundsLikeSinging() ? 2 : 0) | (v < safeUntil ? 4 : 0)]);
+  if (run.frames.length > FRAMES_KEPT) run.frames.splice(0, 5000);
+  if (mode !== 'crash') return;
+  const R = run;
+  R.sum.deaths.push({ t: r4(t), why: whyDied(R.frames) }); saveRuns();
+  R.clip = null; // a moment later, so the crash itself is on the tape
+  setTimeout(() => { if (run === R) R.clip = cutTape(); }, 250);
+}
+// The likeliest reason for a death, from the frames leading up to it.
+function whyDied(fr) {
+  const c = Object.fromEntries(FRAME_COLS.map((k, i) => [k, i])), end = fr[fr.length - 1];
+  if (end[c.flags] & 1) return 'holding breath';
+  if (end[c.pitch] == null) {
+    let i = fr.length; while (i > 0 && fr[i - 1][c.pitch] == null) i--;
+    const gap = fr.slice(i), secs = end[c.t] - gap[0][c.t], q = gap.filter(f => f[c.rms] == null || f[c.gate] == null || f[c.rms] < f[c.gate]).length;
+    return `${q > gap.length / 2 ? 'nothing loud enough' : 'loud enough but no clear pitch'} for ${secs.toFixed(2)} s`;
+  }
+  const aim = (end[c.bandLo] + end[c.bandHi]) / 2, off = end[c.pitch] - aim, before = fr.filter(f => f[c.t] < end[c.t] - 0.2 && f[c.t] > end[c.t] - 0.5 && f[c.pitch] != null).pop();
+  const jump = before ? end[c.pitch] - before[c.pitch] : 0;
+  return `${Math.abs(off).toFixed(1)} semitones too ${off > 0 ? 'high' : 'low'}${Math.abs(jump) > 7 ? `, after the pitch jumped ${jump.toFixed(1)}` : ''}`;
+}
+// 16-bit samples, scaled up to full range so a quiet mic keeps its detail
+function packClip(c) {
+  let pk = 1e-6; for (const x of c.samples) pk = Math.max(pk, Math.abs(x));
+  const i16 = Int16Array.from(c.samples, x => Math.round(x / pk * 32767)), u8 = new Uint8Array(i16.buffer);
+  let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+  return { rate: c.rate, end: c.end, scale: pk / 32767, int16: btoa(s) };
+}
+function makeReport() {
+  const tr = micStream && micStream.getAudioTracks()[0], clip = run.clip || cutTape();
+  return JSON.stringify({
+    report: 1, made: new Date().toISOString(), page: document.lastModified, agent: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio],
+    settings: store.settings, song: L.song, tempo: L.tempo, tol, lag: LAG, range: [lo, hi],
+    mic: tr ? { label: tr.label, state: tr.readyState, muted: tr.muted, ...tr.getSettings?.(), deviceId: undefined, groupId: undefined } : null,
+    calibration: micCal, floor: micFloor, audio: audio ? { rate: audio.sampleRate, state: audio.state, latency: audio.baseLatency } : null,
+    run: run.sum, events: run.events, columns: FRAME_COLS, flags: '1 holding breath, 2 loud but unclear, 4 safe after waking', frames: run.frames, runs, clip: clip && packClip(clip),
+  });
+}
+const touchScreen = matchMedia('(pointer:coarse)');
+async function sendReport() {
+  if (!run) return;
+  const name = `meteor-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+  const file = new File([makeReport()], name, { type: 'application/json' });
+  if (touchScreen.matches && navigator.canShare?.({ files: [file] })) {
+    if (mode === 'play' || mode === 'crash') pause();
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast('Report Saved');
+}
+const reportButton = () => run ? [{ label: 'Report', fn: sendReport }] : [];
 function crash() {
   crashes++; mode = 'crash'; freeze = 2.2; stopTone(); hushSinger();
   explode(heliX(), yOf(hm)); crashSound(); shake = 14;
@@ -831,6 +936,11 @@ function crash() {
   respawnAt = bonfires[lit];
   const st = stat(L.song); st.deaths++; persist();
   $('banner').textContent = 'Extinguished';
+  if (run) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = 'Report <span class="kbd">R</span>'; b.onclick = sendReport;
+    $('banner').appendChild(b);
+  }
   $('banner').classList.add('died', 'show');
   hud();
 }
@@ -858,6 +968,7 @@ function respawn() {
 function finish() {
   mode = 'done'; stopTone(); dropSinger(); keepAwake(false);
   const got = gems.filter(g => g.got).length, pct = Math.round(100 * got / gems.length);
+  if (run) { run.sum.cleared = pct; saveRuns(); }
   const stars = 1 + (pct >= 60 ? 1 : 0) + (pct >= 85 && crashes === 0 ? 1 : 0);
   const st = stat(L.song); st.clears++; persist();
   const prev = store.progress[L.song], best = !prev || stars > prev.stars || (stars === prev.stars && pct > prev.pct);
@@ -876,6 +987,7 @@ function finish() {
     ...(next !== null ? [{ label: `Next: ${LEVELS[next].name}`, primary: !fit, fn: () => play(next) }] : []),
     { label: 'Try again', primary: next === null && !fit, fn: () => play(curLvl) },
     { label: 'Levels', fn: toMenu },
+    ...reportButton(),
   ]);
 }
 
@@ -909,6 +1021,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey && fsOK) { e.preventDefault(); toggleFullscreen(); }
   if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey && mode === 'play') hear();
+  else if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey && !e.repeat && run && mode !== 'menu') sendReport();
 });
 
 function showCard(title, html, buttons) {
@@ -971,6 +1084,7 @@ function choir(ac, dest, midi, at, dur = 1.7, attack = 0.22, release = 0.45) {
 }
 let refFlash = null;
 function playRef(midi, delay = 0) {
+  recEvent('reference tone ' + midi);
   if (!audio) return;
   const out = audio.createGain(); out.gain.value = 1;
   out.connect(audio.destination); out.connect(hall(audio));
@@ -1178,7 +1292,7 @@ function tick(now) {
   pitch = readPitch();
   showMicDbg();
   calTick(dt);
-  if (mode === 'play') step(dt);
+  if (mode === 'play') { step(dt); recFrame(now); }
   else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); }
   else if (mode === 'menu') { // the meteor idles through a gentle cave behind the level list
     t += dt; lag = 0; const b = bandAt(t); const target = (b[0] + b[1]) / 2 + 0.6 * Math.sin(clock * 2.1);
