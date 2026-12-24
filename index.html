@@ -1633,6 +1633,7 @@ function draw() {
       ac.fillStyle = '#00000055'; // a shadow just inside the rock
       for (let c = a; c <= z; c++) { ac.fillRect(c, wallTop[c] - 2, 1, 1); ac.fillRect(c, wallBot[c] + 1, 1, 1); }
     }
+    drawRunes(c0);
     drawCourse(c0, cur);
   }
   // trail
@@ -1676,6 +1677,58 @@ function ridge(off, base, amp, color, f) {
     const wx = x + Math.round(off);
     const y = Math.round(base - amp * (Math.sin(wx * f) + 0.5 * Math.sin(wx * f * 2.7 + 1) + 0.25 * Math.sin(wx * f * 6.1 + 2)));
     ac.fillRect(x, y, 2, AH - y);
+  }
+}
+// where the pitch turns: a stone set in the rock says which way and how many keys, and that many
+// rungs climb or drop to the next note, one for each key on the piano at the left
+const RUNE = {
+  up: ['..#..', '.###.', '#####', '..#..', '..#..', '..#..', '..#..'],
+  down: ['..#..', '..#..', '..#..', '..#..', '#####', '.###.', '..#..'],
+  0: ['.###.', '##.##', '##.##', '##.##', '##.##', '##.##', '.###.'],
+  1: ['..##.', '.###.', '..##.', '..##.', '..##.', '..##.', '.####'],
+  2: ['.###.', '##.##', '...##', '..##.', '.##..', '##...', '#####'],
+  3: ['####.', '...##', '...##', '.###.', '...##', '...##', '####.'],
+  4: ['...##', '..###', '.#.##', '##.##', '#####', '...##', '...##'],
+  5: ['#####', '##...', '####.', '...##', '...##', '##.##', '.###.'],
+  6: ['.###.', '##...', '##...', '####.', '##.##', '##.##', '.###.'],
+  7: ['#####', '...##', '...##', '..##.', '..##.', '.##..', '.##..'],
+  8: ['.###.', '##.##', '##.##', '.###.', '##.##', '##.##', '.###.'],
+  9: ['.###.', '##.##', '##.##', '.####', '...##', '...##', '.###.'],
+};
+// the stone's place in art pixels: in the rock on the side you're about to move to, just before the turn
+function runeBox(n, nx) {
+  const d = nx.midi - n.midi, w = 11 + 6 * String(Math.abs(d)).length, h = 11;
+  const x = A(xOf(n.end - before(n, nx))) - w - 1, hh = halfH();
+  let y = d > 0 ? Infinity : -Infinity;
+  for (let k = 0; k <= 4; k++) { // clear of the cave all along its width
+    const b = bandAt(tOfX((x - 1 + (w + 2) * k / 4) * P));
+    y = d > 0 ? Math.min(y, A(yOf(b[1]) - hh)) : Math.max(y, A(yOf(b[0]) + hh));
+  }
+  return { d, x, y: d > 0 ? y - h - 3 : y + 4, w, h };
+}
+function drawRunes(c0) {
+  const now = vt();
+  let next = true; // the first turn still ahead burns
+  for (let i = 0; i + 1 < notes.length; i++) {
+    const n = notes[i], nx = notes[i + 1];
+    if (nx.midi === n.midi) continue;
+    const past = nx.start <= now, lit = !past && next;
+    if (!past) next = false;
+    const rx = A(xOf(nx.start));
+    if (rx < c0 - 4 || A(xOf(n.end)) > AW + 40) continue;
+    const { d, x, y, w, h } = runeBox(n, nx), s = Math.sign(d);
+    for (let k = 1; k <= Math.abs(d); k++) {
+      const ry = A(yOf(n.midi + s * k)), last = k === Math.abs(d);
+      ac.fillStyle = '#0b080c'; ac.fillRect(rx - 6, ry + 1, 6, 1);
+      ac.fillStyle = past ? '#33262c' : lit ? (last ? C.flame : C.ember) : last ? '#8a7466' : '#5e4a44';
+      ac.fillRect(rx - 6, ry, 6, 1);
+    }
+    if (lit) { ac.fillStyle = `rgba(224,112,42,${Math.sin(clock * 9) > 0 ? .13 : .1})`; ac.fillRect(x - 2, y - 1, w + 4, h + 2); ac.fillRect(x - 1, y - 2, w + 2, h + 4); }
+    ac.fillStyle = '#120c10'; ac.fillRect(x + 1, y, w - 2, h); ac.fillRect(x, y + 1, w, h - 2);
+    ac.fillStyle = lit ? C.rust : C.edge; ac.fillRect(x + 1, y + h - 1, w - 2, 1); ac.fillRect(x + w - 1, y + 1, 1, h - 2); // light catches the far lip
+    const ink = { '#': past ? '#4a3c3a' : lit ? C.flame : '#a8968a' };
+    sprite(RUNE[d > 0 ? 'up' : 'down'], { '#': past ? '#3e302e' : lit ? C.ember : '#7a5c4c' }, x + 2, y + 2);
+    [...String(Math.abs(d))].forEach((c, k) => sprite(RUNE[c], ink, x + 9 + k * 6, y + 2));
   }
 }
 function drawCourse(c0, cur) {
@@ -1912,7 +1965,7 @@ showRange();
   (img.decode ? img.decode() : Promise.resolve()).then(start, start);
 })();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, runeBox, bandY: (x, k) => A(yOf(bandAt(tOfX(x * P))[k]) + (k ? -1 : 1) * halfH()), yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
