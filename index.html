@@ -1503,8 +1503,10 @@ const mOfY = y => lo + (bottom() - y) / rowH();
 const LAG = 0.1;
 let lag = 0;
 const vt = () => t - lag;
-const xOf = time => heliX() + (time - vt()) * pps();
-const tOfX = x => vt() + (x - heliX()) / pps();
+// everything in the cave is placed from the same moment, rounded to a whole art pixel of scroll, so nothing jitters against the rest
+const scrolled = () => Math.round(vt() * pps() / P), seenT = () => scrolled() * P / pps();
+const xOf = time => heliX() + (time - seenT()) * pps();
+const tOfX = x => seenT() + (x - heliX()) / pps();
 const hs = () => Math.max(0.7, Math.min(1.45, rowH() / 15)); // meteor scale
 const PF = "'Pixelify Sans', ui-monospace, monospace";
 const noLig = s => s.replace(/f(?=[filt])/g, 'f\u200c'); // the pixel font's fi/fl ligatures are broken
@@ -1617,20 +1619,18 @@ const THEMES = {
       if ((hash(wc) & 15) === 0) { ac.fillStyle = C.edge; ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1)); } // drips
     },
   },
-  // a wet grey day on an Alpine pass: storm cloud above, pine slopes below
+  // a wet grey day on an Alpine pass: an overhang of rock above, pine slopes below
   alps: {
     sky: ['#2c343c', '#38424a', '#465159', '#535f66', '#5c686c'],
-    top: makeCloud, floor: makePines, layers: makeAlps,
-    wall: ['#71818c', '#87935a'], guide: ['#2c373e', '#d09a56'], rung: ['#46525a', '#98a2a2', '#d8d4c4'],
-    stone: '#2c1e16', lip: '#6a4830', ink: ['#5c4a3c', '#d2c2a2'], arrow: ['#4c3a2e', '#a87c4c'], board: true,
+    top: makeRock, floor: makePines, layers: makeAlps,
+    wall: [C.rust, '#87935a'], guide: ['#2c373e', '#d09a56'], rung: ['#46525a', '#98a2a2', '#d8d4c4'],
+    stone: '#120c10', lip: '#4a3a38', ink: ['#4a3c3a', '#b8a698'], arrow: ['#3e302e', '#8a6a58'],
     back(scroll) {
       for (const [img, f] of LAYERS) { const w = img.width; for (let x = -(Math.round(scroll * f) % w); x < AW; x += w) ac.drawImage(img, x, 0); }
     },
     edge(c, wc, yt, yb, pt, pb) {
-      const puff = 2 + Math.round(1.6 * Math.abs(Math.sin(wc * 0.13)) + 1.6 * Math.abs(Math.sin(wc * 0.051 + 1))); // the cloud's torn, paler underside
-      ac.fillStyle = '#333e47'; ac.fillRect(c, yt - puff - 2, 1, puff + 2);
-      ac.fillStyle = '#414e58'; ac.fillRect(c, yt - puff, 1, puff);
-      ac.fillStyle = '#5a6974'; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
+      ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
+      if ((hash(wc) & 15) === 0) ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1));
       ac.fillStyle = '#2b3230'; ac.fillRect(c, yb + 1, 1, 4 + (hash(wc >> 1) & 1)); // wet stone under the turf
       ac.fillStyle = '#3f4c30'; ac.fillRect(c, yb + 1, 1, 1 + (hash(wc) & 1));
       ac.fillStyle = Math.abs(yb - pb) > 2 ? '#565e5a' : '#66743f'; ac.fillRect(c, Math.min(yb, pb), 1, Math.abs(yb - pb) + 1);
@@ -1651,18 +1651,6 @@ function tile(S, base, paint) {
   g.fillStyle = base; g.fillRect(0, 0, S, S);
   paint(put, rnd, S);
   return { pat: ac.createPattern(c, 'repeat'), S };
-}
-// storm cloud: heavy, overlapping billows
-function makeCloud() {
-  return tile(128, '#1f262d', (put, rnd, S) => {
-    for (let i = 0; i < 95; i++) {
-      const x = Math.floor(rnd() * S), y = Math.floor(rnd() * S), r = 5 + Math.floor(rnd() * 9), dark = rnd() < 0.4;
-      for (let dy = -r; dy <= r; dy++) {
-        const w = Math.round(Math.sqrt(r * r - dy * dy) * 1.5), up = dy / r;
-        put((x - w + S) % S, (y + Math.round(dy * 0.6) + S) % S, w * 2, 1, up < -0.7 ? '#313b44' : up < 0.2 ? (dark ? '#232b33' : '#29323a') : dark ? '#1b2228' : '#20272e');
-      }
-    }
-  });
 }
 // a slope of dark, dripping pines, row behind row
 function makePines() {
@@ -1742,63 +1730,90 @@ const HUT = [ // half-timbered, with someone home
   '..kpWppWpppWppWpWk..', '..kpWyyWpppWyyWpWk..', '..kWWyyWWWWWyyWWWk..', '..kpWppWwwwWppWpWk..', '..kWpppWwwwWpppWWk..', '..kkkkkkkkkkkkkkkk..',
 ];
 const HUT_C = { k: '#1c1a1a', r: '#4a3430', R: '#5e423a', p: '#86847a', W: '#3a2a20', w: '#54382a', y: '#e8b050' };
-// the bell knights: stout travellers whose armour is cast like a cowbell, tired and in no hurry
-const KNIGHT = [
-  '...........e.........', '..........eee........', '..........ee.........', '.........rer.........', '.......kkkkkkk.......', '......khhmmmddk......', '.....khhmmmmmddk.....', '.....khmmmmmmmdk.....', '.....kkkkkkkkkkk.....', '.....khmkmkmkmdk.....', '......khmmmmmdk......',
-  '.....kbBBBBBbbbk.....', '....khhmmmmmmmddk....', '...khhmmmmmmmmmddk...', '...khhmmmmmmmmmddk...', '..khhmmmmmmmmmmmddk..', '..khhmmmmmmmmmmmddk..', '..khmmmmmmmmmmmmmdk..', '.khhmmmmmmmmmmmmmddk.', '.kbBBBBBBBBBBBBbbbbk.', '.khhmmbmmmbmmmbmmddk.', 'khhmmmmmmmmmmmmmmmddk', 'khhmmmmmmmmmmmmmmmddk', 'kkkkkkkkkkkkkkkkkkkkk',
-];
-const KNIGHT_C = { k: '#1a1e20', h: '#a2aaaa', m: '#6e777a', d: '#4a5255', b: '#7c6230', B: '#b8954a', e: '#d8ccb0', r: '#7a3030' };
-const TANKARD = ['fffff..', 'fffffk.', 'wWwWwkk', 'bbbbbdk', 'wWwWwkk', 'wWwWwk.'];
-const TANKARD_C = { f: '#e8e0cc', w: '#7a5236', W: '#5a3a26', b: '#8a8a90', d: '#1a1e20', k: '#3a3e42' };
-// x is the knight's middle, y the ground; `up` is how far the tankard is raised, 0 to 1
-function bellKnight(x, y, standing, up) {
-  const leg = standing ? 6 : 2, x0 = x - 10, y0 = y - leg - KNIGHT.length + 1, nod = !up && !standing && Math.sin(clock * 1.3) > 0.2 ? 1 : 0;
-  // his greatsword, stood in the ground beside him
-  const sx = x0 - 6, sy = y - 33;
-  ac.fillStyle = '#1a1e20'; ac.fillRect(sx - 1, sy + 9, 4, 25);
-  ac.fillStyle = '#8a9496'; ac.fillRect(sx, sy + 9, 1, 24); ac.fillStyle = '#566064'; ac.fillRect(sx + 1, sy + 9, 1, 24);
-  ac.fillStyle = '#b8954a'; ac.fillRect(sx - 4, sy + 8, 10, 1); ac.fillRect(sx, sy, 2, 2); ac.fillStyle = '#5a3a26'; ac.fillRect(sx, sy + 2, 2, 6);
-  // boots: stood on, or stuck straight out in front of him
-  for (const lx of [x - 6, x + 2]) { ac.fillStyle = '#1a1e20'; ac.fillRect(lx - 1, y - leg, 7, leg + 1); ac.fillStyle = '#5a6366'; ac.fillRect(lx, y - leg, 4, leg); }
-  sprite(KNIGHT.slice(11), KNIGHT_C, x0, y0 + 11); sprite(KNIGHT.slice(0, 11), KNIGHT_C, x0, y0 + nod); // the helm nods as he dozes
-  const hy = y0 + 15 - Math.round(up * 13);
-  ac.fillStyle = '#1a1e20'; ac.fillRect(x + 7, Math.min(hy + 2, y0 + 15), 5, Math.abs(hy - y0 - 13) + 3);
-  ac.fillStyle = '#6e777a'; ac.fillRect(x + 8, Math.min(hy + 3, y0 + 16), 3, Math.abs(hy - y0 - 13) + 1);
-  sprite(TANKARD, TANKARD_C, x + 9, hy);
+// the bell knights: stout travellers whose armour is cast like a cowbell, tired and in no hurry. Painted once, as solid
+// forms in weak light from the upper left, then stamped
+const IRON = ['#0b0e10', '#12171a', '#1b2226', '#273035', '#364147', '#48555b', '#5f6d72'];
+const BRASS = ['#17110a', '#2a1f10', '#453318', '#644b22', '#86682f'], CLOTH = ['#0d0a0c', '#171113', '#24191b', '#332224', '#43302e'];
+const BOULDER = ['#0d1211', '#151c1a', '#1e2724', '#2a3430', '#38433c', '#4b5744'];
+function paintKnight(seated) {
+  const c = document.createElement('canvas'); c.width = 52; c.height = 50;
+  const g = c.getContext('2d');
+  const px = (x, y, ramp, v) => { const f = Math.max(0, Math.min(ramp.length - 1.01, v * ramp.length)), b = Math.floor(f); g.fillStyle = ramp[b + (BAYER[(y & 3) * 4 + (x & 3)] < (f - b) * 1.6 - 0.3 ? 1 : 0)]; g.fillRect(x, y, 1, 1); };
+  const ball = (cx, cy, rx, ry, ramp, dim = 0) => { for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = u * u + v * v; if (q <= 1) px(x, y, ramp, 0.46 - 0.3 * u - 0.38 * v - 0.18 * q * q - dim); } };
+  const limb = (x0, y0, x1, y1, r0, r1, ramp, dim = 0) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const k = i / n; ball(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r0 + (r1 - r0) * k, r0 + (r1 - r0) * k, ramp, dim); } };
+  const G = 48, up = seated ? 0 : -8, cx = 19; // the ground; how much higher he stands; his middle
+  if (seated) { ball(15, G - 4, 14, 7, BOULDER); ball(26, G - 2, 6, 4, BOULDER, 0.1); }
+  // a sodden cloak down his back
+  const hem = seated ? 44 : 53;
+  for (let y = 17; y < hem; y++) { const k = (y - 17) / (hem - 17), l = cx - 7 - k * 7 - (hash(y >> 2) & 1), r = cx + 2; for (let x = Math.round(l); x < r; x++) if (y < hem - 3 || hash(x >> 1) % 3) px(x, y + up, CLOTH, 0.62 - k * 0.25 + 0.3 * Math.sin(x * 0.9 + k * 2) * 0.6 - (x - l) * 0.015); }
+  // legs
+  if (seated) { limb(21, 36, 27, 35, 4, 3.4, IRON, 0.22); limb(27, 36, 27, 45, 3, 2.4, IRON, 0.22); limb(26, 47, 30, 47, 1.6, 1.4, IRON, 0.2); }
+  else { limb(16, 34, 15, 45, 3.4, 2.8, IRON, 0.12); limb(24, 34, 25, 45, 3.4, 2.8, IRON, 0.05); limb(14, 47, 19, 47, 1.6, 1.4, IRON, 0.1); limb(24, 47, 29, 47, 1.6, 1.4, IRON, 0.05); }
+  // the bell: narrow at the shoulders, flaring to a heavy lip
+  for (let y = 16; y <= 38; y++) {
+    const k = (y - 16) / 22, half = 6.5 + 1.8 * Math.sin(Math.min(1, k * 2.4) * Math.PI / 2) + 4.2 * k ** 3.2, mid = cx + (seated ? 1.6 * (1 - k) : 0);
+    for (let x = Math.ceil(mid - half); x <= mid + half; x++) {
+      const u = (x - mid) / half, lip = y >= 36, band = y === 32 || y === 33;
+      let v = 0.62 - 0.42 * u - 0.3 * Math.abs(u) ** 3 - 0.16 * k; // round, and darker towards the ground
+      if (y === 34 || y === 31) v -= 0.16; if (lip) v += y === 36 ? 0.14 : -0.1;
+      if ((x * 7 + y * 3) % 41 === 0 || (y === 25 && x > cx - 3 && x < cx + 3)) v -= 0.18; // dents and an old gouge
+      px(x, y + up, band ? BRASS : IRON, v);
+    }
+  }
+  if (seated) { limb(17, 38, 27, 37, 4, 3.8, IRON); ball(29, 37, 3.6, 3.6, IRON, -0.08); limb(30, 39, 30, 45, 2.8, 2.4, IRON); limb(30, 47, 35, 47, 1.7, 1.4, IRON); } // the near leg, over the lip
+  // the greatsword, point down, both hands on it
+  const sx = 36, sy = seated ? 14 : 13;
+  for (let y = sy + 11; y < G + 1; y++) { px(sx - 1, y, IRON, 0.86); px(sx, y, IRON, 0.55); px(sx + 1, y, IRON, 0.25); }
+  for (let y = sy + 2; y < sy + 10; y++) for (let x = sx - 1; x <= sx + 1; x++) px(x, y, CLOTH, 0.7 - (x - sx) * 0.2 - (y % 2) * 0.2);
+  for (let x = sx - 6; x <= sx + 6; x++) { const y = sy + 10 + (Math.abs(x - sx) > 4 ? 1 : 0); px(x, y, BRASS, 0.85 - (x - sx) * 0.04); px(x, y + 1, BRASS, 0.3); }
+  ball(sx, sy + 1, 2, 2, BRASS, -0.15);
+  // arms: far then near
+  const el = seated ? 0 : 3; // elbows hang lower when he stands
+  limb(cx + 6, 21 + up, 31, 24 + up + el, 2.6, 2.2, IRON, 0.25); limb(31, 24 + up + el, sx, sy + 7, 2, 2, IRON, 0.2);
+  limb(cx - 2, 21 + up, cx + 6, 27 + up + el, 3, 2.6, IRON, 0.02); limb(cx + 6, 27 + up + el, sx - 1, sy + 5, 2.4, 2, IRON, 0.02); ball(sx, sy + 5, 2.4, 2.2, IRON, -0.06);
+  ball(cx + 7, 19 + up, 3.8, 3.6, IRON, 0.14); ball(cx - 5, 19.5 + up, 5.2, 4.6, IRON, -0.04); // shoulders
+  // his kettle hat, on its own so it can droop; nothing to see under the brim
+  const helm = document.createElement('canvas'); helm.width = 24; helm.height = 16;
+  {
+    const g2 = helm.getContext('2d'), hp = (x, y, ramp, v) => { const f = Math.max(0, Math.min(ramp.length - 1.01, v * ramp.length)); g2.fillStyle = ramp[Math.round(f)]; g2.fillRect(x, y, 1, 1); };
+    for (let y = 8; y < 14; y++) for (let x = 7; x <= 16; x++) hp(x, y, IRON, y < 11 ? 0 : 0.42 - (x - 7) * 0.035 - (y === 11 ? -0.1 : 0)); // shadowed face, bevor
+    for (let y = 1; y <= 7; y++) { const h = 5.6 * Math.sqrt(1 - ((7.4 - y) / 7) ** 2); for (let x = Math.ceil(11.5 - h); x <= 11.5 + h; x++) { const u = (x - 11.5) / 6; hp(x, y, IRON, 0.72 - 0.42 * u - 0.5 * Math.abs(u) ** 3 + (Math.abs(x - 10) < 1 ? 0.12 : 0)); } }
+    for (let x = 2; x <= 21; x++) { const y = 7 + (x < 4 || x > 19 ? 1 : 0); hp(x, y, IRON, 0.92 - (x - 2) * 0.032); hp(x, y + 1, IRON, 0.12); }
+  }
+  return { body: c, helm, hx: cx - 9 + (seated ? 3 : 1), hy: 4 + up + (seated ? 2 : 1), G };
 }
-// who and what you pass: a knight dozing where the song starts, who lifts his tankard as you go by; another on his feet at
-// the end; and between them, on clearings down the slope, a chapel, a hut, more knights
+let KNIGHTS = null;
+// x is the knight's middle, y the ground; `look` is how far he has raised his head, 0 to 1
+function bellKnight(x, y, seated, look) {
+  KNIGHTS = KNIGHTS || [paintKnight(false), paintKnight(true)];
+  const k = KNIGHTS[+seated], x0 = x - 19, y0 = y - k.G, breath = Math.sin(clock * 1.1) > 0.3 ? 1 : 0;
+  ac.drawImage(k.body, x0, y0);
+  ac.drawImage(k.helm, x0 + k.hx, y0 + k.hy + (look > 0.5 ? -1 : breath));
+}
+// a knight sits in the rain where the song starts and lifts his head as you go by; another is on his feet at the end
 function alpsLife() {
   const ground = (x, w) => { let y = 0; for (let k = 0; k <= 4; k++) y = Math.max(y, A(yOf(bandAt(tOfX((x + w * k / 4) * P))[0]) + halfH())); return y; };
-  const cheers = x => { const d = A(heliX()) - x; return Math.max(0, Math.min(1, (d + 34) / 14, (74 - d) / 20)); };
-  const meet = (time, standing) => {
-    const x = A(xOf(time)); if (x < -40 || x > AW + 40) return;
-    const y = Math.min(ground(x - 10, 20), A(bottom()) - 4); // on a grassy knoll
-    for (let j = 0; j < 8; j++) { ac.fillStyle = j ? '#34402c' : '#66743f'; ac.fillRect(x - 22 - j * 3, y + 1 + j, 44 + j * 6, 1); }
-    bellKnight(x, y + 1, standing, cheers(x));
-  };
-  meet(1.5, false);
-  const last = notes[notes.length - 1];
-  if (last) meet(last.end + 1.1, true);
-  const step = 2.6; // seconds between clearings
-  for (let k = Math.max(0, Math.floor((tOfX(0) - LEAD) / step) - 1); LEAD + k * step < Math.min(tOfX(W) + 1, last.end - 1); k++) {
-    const kind = k % 4, x = A(xOf(LEAD + 1 + k * step)), w = [22, 26, 20, 26][kind], h = [24, 38, 12, 38][kind];
-    if (x + w < -8 || x > AW + 8) continue;
-    const y = ground(x - 4, w + 8) + 18 + h; // below the signposts
-    if (y + 5 > A(bottom())) continue;
-    for (let c = -6; c < w + 6; c++) { // a misty gap between the trees
-      const e = Math.min(c + 6, w + 5 - c), tall = h + 5 - Math.max(0, 9 - e) * 2 - (hash(c + k * 57 >> 1) % 5);
-      if (tall > 0) { ac.fillStyle = '#2c3a38'; ac.fillRect(x + c, y - tall, 1, tall); ac.fillStyle = '#374644'; ac.fillRect(x + c, y - (tall >> 1), 1, tall >> 1); }
+  const meet = (time, seated) => {
+    const x = A(xOf(time)); if (x < -60 || x > AW + 60) return;
+    const y = Math.min(ground(x - 10, 20), A(bottom()) - 5);
+    for (let j = 0; j < 9; j++) { // a knoll to rest on
+      const half = Math.round(30 + 9 * Math.sqrt(j)) ; ac.fillStyle = ['#4a5634', '#36412c', '#28322a'][Math.min(2, j)];
+      ac.fillRect(x - half + (hash(j) & 1), y + j, half * 2, 1);
     }
-    ac.fillStyle = '#2b3230'; ac.fillRect(x - 6, y + 1, w + 12, 3); ac.fillStyle = '#4c5a34'; ac.fillRect(x - 7, y, w + 14, 2); ac.fillStyle = '#66743f'; ac.fillRect(x - 6, y, w + 12, 1);
-    if (kind === 0) sprite(CHAPEL, CHAPEL_C, x, y - CHAPEL.length); else if (kind === 2) sprite(HUT, HUT_C, x, y - HUT.length); else bellKnight(x + 15, y - 1, k % 8 === 3, 0);
-  }
+    for (let q = -28; q < 28; q += 3) { ac.fillStyle = '#4a5634'; ac.fillRect(x + q + (hash(q + 90) & 1), y - 1 - (hash(q + 50) & 1), 1, 2); }
+    const d = A(heliX()) - x;
+    bellKnight(x, y, seated, d > -50 && d < 70 ? 1 : 0);
+  };
+  meet(1.5, true);
+  const last = notes[notes.length - 1];
+  if (last) meet(last.end + 1.1, false);
 }
 const DROPS = Array.from({ length: 130 }, (_, i) => ({ x: Math.random(), y: Math.random(), near: i % 3 === 0 }));
 function rain(c0, scroll) {
   const H2 = AH + 12, W2 = AW + 40;
   for (const d of DROPS) {
     const y = (d.y * H2 + clock * (d.near ? 300 : 210)) % H2, x = (((d.x * W2 - scroll * (d.near ? 1 : 0.6) - y * 0.22) % W2) + W2) % W2 - 8, n = d.near ? 4 : 2;
+    if (y - n < (wallTop[x | 0] ?? 0) + 1) continue; // sheltered by the rock
     ac.fillStyle = d.near ? 'rgba(178,198,206,.30)' : 'rgba(160,180,190,.18)';
     ac.fillRect(x + 1 | 0, y - n | 0, 1, n); ac.fillRect(x | 0, y | 0, 1, n);
   }
@@ -1811,7 +1826,7 @@ let wallTop = [], wallBot = [];
 function draw() {
   if (!W || !H) return;
   artSetup();
-  const scroll = A(t * pps()), x0 = KBW(), cur = noteAt(vt()), hh = halfH();
+  const scroll = scrolled(), x0 = KBW(), cur = noteAt(vt()), hh = halfH();
   const T = theme();
   ac.drawImage(SKY, 0, 0);
   T.back(scroll);
@@ -1938,8 +1953,7 @@ function drawRunes(c0) {
       ac.fillStyle = past ? T.rung[0] : lit ? (last ? C.flame : C.ember) : T.rung[last ? 2 : 1];
       ac.fillRect(rx - 6, ry, 6, 1);
     }
-    if (lit) { ac.fillStyle = `rgba(224,112,42,${Math.sin(clock * 9) > 0 ? .13 : .1})`; ac.fillRect(x - 2, y - 1, w + 4, h + 2); ac.fillRect(x - 1, y - 2, w + 2, h + 4); }
-    if (T.board) { ac.fillStyle = '#54402e'; if (d > 0) { ac.fillRect(x + 3, y - 6, 1, 6); ac.fillRect(x + w - 4, y - 6, 1, 6); } else ac.fillRect(x + (w >> 1) - 1, y + h, 2, 6); } // a signpost: hung from above, or on a stake
+    if (lit) { ac.fillStyle = 'rgba(224,112,42,.12)'; ac.fillRect(x - 2, y - 1, w + 4, h + 2); ac.fillRect(x - 1, y - 2, w + 2, h + 4); }
     ac.fillStyle = T.stone; ac.fillRect(x + 1, y, w - 2, h); ac.fillRect(x, y + 1, w, h - 2);
     ac.fillStyle = lit ? C.rust : T.lip; ac.fillRect(x + 1, y + h - 1, w - 2, 1); ac.fillRect(x + w - 1, y + 1, 1, h - 2); // light catches the far lip
     const ink = { '#': past ? T.ink[0] : lit ? C.flame : T.ink[1] };
