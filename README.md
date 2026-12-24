@@ -48,6 +48,7 @@ Every song is public domain or traditional. The melodies of the songs added most
 
 Each level can have its own theme (`THEMES` in `index.html`, picked by a level's `theme`); without one it's the cave. A theme changes only how a level looks, never its walls or timing.
 
+- **Auld lang syne** (both versions) is still the cave, but it opens on a burnt-out night: the silhouettes of ruined cathedrals against a smouldering sky, broken cloister arches, and embers falling through the open air.
 - **Do re mi** (both versions) crosses an Alpine pass on a grey, rainy day, under an overhang of cave rock and over a slope of pines, with snowy peaks, wooded hills and the silhouette of a ruined castle behind.
 - **The leaving of Liverpool** follows the west coast of Ireland in a drizzle, under cave rock and over wet grass, with sea cliffs, walled fields, the silhouettes of a ruined abbey and its round tower, standing stones, wind-bent hawthorns and a tall ship on the horizon.
 

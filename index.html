@@ -422,8 +422,8 @@ const ALL_LEVELS = [
   { song: 'skye',        name: 'The Skye boat song',      tempo: 88 , tol: 84 },
   { song: 'fount',       name: 'Come, Thou fount',        tempo: 84,  tol: 80 },
   { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
-  { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
-  { song: 'auld2',       name: 'Auld lang syne, narrow',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5 },
+  { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75, theme: 'ashes' },
+  { song: 'auld2',       name: 'Auld lang syne, narrow',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5, theme: 'ashes' },
   { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
   { song: 'liverpool',   name: 'The leaving of Liverpool', tempo: 84, tol: 60, step: [0.5, 0.45], theme: 'coast' },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
@@ -1618,14 +1618,24 @@ const THEMES = {
       if ((hash(wc) & 15) === 0) { ac.fillStyle = C.edge; ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1)); } // drips
     },
   },
+  // the cave opens on a burnt-out night: cathedrals in ruins, and embers coming down like snow
+  ashes: {
+    sky: ['#140d0f', '#1b1113', '#241517', '#2f1a1b', '#3a201f', '#462722', '#512d25', '#5a3228', '#5c3429', '#502d25'],
+    top: makeRock, floor: null, layers: makeAshes,
+    wall: [C.rust, C.rust], guide: ['#150b0d', '#d09a56'],
+    back: drawLayers,
+    edge(c, wc, yt, yb, pt, pb) {
+      THEMES.cave.edge(c, wc, yt, yb, pt, pb);
+      if (hash(wc) % 43 === 0) { ac.fillStyle = Math.sin(clock * 1.7 + wc) > 0 ? C.ember : C.emberLo; ac.fillRect(c, yb + 1, 1, 1); } // embers that landed and are still going
+    },
+    weather: embers,
+  },
   // a wet grey day on an Alpine pass: an overhang of rock above, pine slopes below
   alps: {
     sky: ['#2c343c', '#38424a', '#465159', '#535f66', '#5c686c'],
     top: makeRock, floor: makePines, layers: makeAlps,
     wall: [C.rust, '#87935a'], guide: ['#2c373e', '#d09a56'],
-    back(scroll) {
-      for (const [img, f] of LAYERS) { const w = img.width; for (let x = -(Math.round(scroll * f) % w); x < AW; x += w) ac.drawImage(img, x, 0); }
-    },
+    back: drawLayers,
     edge(c, wc, yt, yb, pt, pb) {
       ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
       if ((hash(wc) & 15) === 0) ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1));
@@ -1641,9 +1651,7 @@ const THEMES = {
     sky: ['#252c2a', '#2c3431', '#343d39', '#3c4641', '#454f49', '#4e5952', '#57625a', '#5f6a61', '#5f6a61', '#58635b'],
     top: makeRock, floor: makeTurf, layers: makeCoast,
     wall: [C.rust, '#6f8a56'], guide: ['#27322e', '#d09a56'],
-    back(scroll) {
-      for (const [img, f, drift] of LAYERS) { const w = img.width, off = Math.round(scroll * f + clock * (drift || 0)) % w; for (let x = -off; x < AW; x += w) ac.drawImage(img, x, 0); }
-    },
+    back: drawLayers,
     edge(c, wc, yt, yb, pt, pb) {
       ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
       if ((hash(wc) & 15) === 0) ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1));
@@ -1657,6 +1665,9 @@ const THEMES = {
 };
 const theme = () => THEMES[mode !== 'menu' && L?.theme || 'cave'];
 let LAYERS = null, FLOOR = null, painted = null; // the theme the tiles below were made for
+function drawLayers(scroll) { // each: its picture, how fast it passes, how fast it drifts by itself
+  for (const [img, f, drift] of LAYERS) { const w = img.width, off = Math.round(scroll * f + clock * (drift || 0)) % w; for (let x = -off; x < AW; x += w) ac.drawImage(img, x, 0); }
+}
 
 // a square tile whose edges join up; `put` wraps round them
 function tile(S, base, paint) {
@@ -1687,6 +1698,11 @@ const VIEW = 512;
 const wave = (x, list) => list.reduce((s, [k, a, p]) => s + a * Math.sin(x / VIEW * Math.PI * 2 * k + p), 0); // whole waves, so the ends meet
 const layer = paint => { const c = document.createElement('canvas'); c.width = VIEW; c.height = AH; const g = c.getContext('2d'); paint(g, (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, Math.round(y), w, h); }); return c; };
 const mist = (g, from, to, col) => { for (let y = Math.round(from); y < to; y++) for (let x = 0; x < VIEW; x++) if (BAYER[(y & 3) * 4 + (x & 3)] < 0.75 * (y - from) / (to - from)) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } };
+// a bank of mist or smoke, in long torn streaks
+const bank = (at, tall, seed, col) => layer(g => {
+  g.fillStyle = col;
+  for (let i = 0; i < 46; i++) { const h = hash(i * 13 + seed), off = ((h % 100) + ((h >> 8) % 100)) / 100 - 1, w = Math.round((60 + (h >> 4) % 130) * (1 - Math.abs(off) * 0.7)), x = (h >> 12) % VIEW, y = Math.round(at + off * tall); for (const dx of [0, -VIEW]) { g.fillRect(x + dx, y, w, 2); g.fillRect(x + dx + 7, y - 1, w - 18, 1); } }
+});
 // the view across the valley, far to near: snowy peaks, a hill with a ruined castle, wooded hills
 function makeAlps() {
   const T = VIEW;
@@ -1818,12 +1834,65 @@ function makeCoast() {
       }
     }
   });
-  // two banks of sea mist, in long torn streaks, that drift by themselves
-  const bank = (at, tall, seed, col) => layer(g => {
-    g.fillStyle = col;
-    for (let i = 0; i < 46; i++) { const h = hash(i * 13 + seed), off = ((h % 100) + ((h >> 8) % 100)) / 100 - 1, w = Math.round((60 + (h >> 4) % 130) * (1 - Math.abs(off) * 0.7)), x = (h >> 12) % T, y = Math.round(at + off * tall); for (const dx of [0, -T]) { g.fillRect(x + dx, y, w, 2); g.fillRect(x + dx + 7, y - 1, w - 18, 1); } }
-  });
   return [[far, 0.04], [bank(AH * 0.61, AH * 0.09, 1, 'rgba(118,132,122,.16)'), 0.07, 2.2], [mid, 0.13], [bank(AH * 0.83, AH * 0.07, 77, 'rgba(104,120,110,.13)'), 0.2, 4], [near, 0.28]];
+}
+// a cathedral seen from the side, `k` times life size: two west towers, a long nave with buttresses, a thin spire, the choir
+function cathedral(put, x, gy, k, S, hi, glass, lost) {
+  const R = v => Math.round(v * k), box = (a, w, h, col = S) => put(x + R(a), gy - R(h), Math.max(1, R(w)), R(h) + 6, col);
+  const spire = (a, w, from, h, col = S) => { for (let j = 0; j < R(h); j++) { const ww = Math.max(1, Math.round(R(w) * (j + 1) / R(h))); put(x + R(a) + ((R(w) - ww) >> 1), gy - R(from) - R(h) + j, ww, 1, col); if (k > 0.7 && j % 6 === 4 && ww > 2) { put(x + R(a) + ((R(w) - ww) >> 1) - 1, gy - R(from) - R(h) + j, ww + 2, 1, col); } } };
+  const lancet = (a, foot, w, h, col) => { put(x + R(a), gy - R(foot + h), Math.max(1, R(w)), R(h), col); if (R(w) > 2) put(x + R(a) + 1, gy - R(foot + h) - 1, R(w) - 2, 1, col); };
+  // nave: wall, steep roof, and the hole where part of it fell in
+  for (let i = 0; i < R(92); i++) { const u = i / k, gone = u > 50 && u < 66 && lost ? 13 + 4 * Math.sin(u * 1.9) : 0; put(x + R(34) + i, gy - R(56 - gone) + (gone ? hash(i) & 1 : 0), 1, R(56 - gone) + 6, S); }
+  for (let a = 38; a < 124; a += 12) { box(a, 3, 57); spire(a - 0.5, 4, 57, 9); lancet(a + 6, 12, 3, 20, glass[hash(a) % 3]); } // buttresses, each with its pinnacle, and windows between
+  spire(92, 7, 54, 58); // the spire over the crossing
+  // the choir, stepping down, held up by flying buttresses you can see the sky through
+  box(126, 14, 40); spire(125, 16, 40, 13); box(148, 3, 26); spire(147.5, 4, 26, 8);
+  for (let i = 0; i <= R(9); i++) for (const lift of [0, 9]) put(x + R(140) + i, gy - R(33 - lift) + Math.round((i / Math.max(1, R(9))) ** 2 * R(7)), 1, Math.max(1, R(2)), S);
+  // west front: one tower whole, one broken off, a rose window between
+  box(20, 14, 62); spire(19, 16, 60, 14);
+  box(4, 17, 86); spire(3, 5, 86, 11); spire(17, 5, 86, 11); spire(5, 15, 86, 34);
+  if (lost) { for (let i = 0; i < R(17); i++) put(x + R(33) + i, gy - R(74 - i / k * 1.1) + (hash(i >> 1) % 4), 1, R(74), S); } else { box(33, 17, 86); spire(34, 15, 86, 34); }
+  put(x + R(4), gy - R(86), 1, R(86), hi); put(x + R(33), gy - R(70), 1, R(70), hi);
+  for (const a of [8, 14, 37, 43]) { lancet(a, 58, 3, 16, glass[0]); lancet(a, 26, 3, 18, glass[1]); }
+  if (k > 0.7) { const cx = x + R(27), cy = gy - R(46), rr = R(4.5); for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (dx * dx + dy * dy <= rr * rr + 1 && dx && dy && Math.abs(dx) !== Math.abs(dy)) put(cx + dx, cy + dy, 1, 1, glass[2]); }
+}
+function makeAshes() {
+  const T = VIEW;
+  const far = layer((g, put) => { // a whole city of them, lost in the smoke
+    const gy = Math.round(AH * 0.74), S = '#3a211f';
+    for (const [x, k] of [[20, 0.42], [128, 0.62], [262, 0.36], [352, 0.52], [446, 0.34]]) cathedral(put, x, gy, k, S, '#442825', ['#44241f', '#3a211f', '#6a3622'], hash(x) & 1);
+    for (let x = 0; x < T; x++) { const h = 9 + wave(x, [[3, 3, 1], [8, 2, 2]]) + (hash(x >> 2) % 7); put(x, gy - h, 1, AH, S); } // rooftops
+  });
+  const mid = layer((g, put) => {
+    const y = x => AH * 0.82 - wave(x, [[1, AH * .03, 4.4], [3, AH * .015, 1]]), S = '#180d10';
+    cathedral(put, 236, Math.round(y(310)) + 2, 1, S, '#2c1719', ['#2a1517', '#3c1e1a', '#74381f'], true);
+    for (let x = 0; x < T; x++) put(x, y(x) - (hash(x >> 1) % 3), 1, AH, S);
+  });
+  const near = layer((g, put) => {
+    const y = x => AH * 0.9 - wave(x, [[2, AH * .02, 2.4], [5, AH * .012, 0.4]]), S = '#0d080a';
+    // what's left of a cloister: pointed arches, the last ones fallen
+    const x0 = 58, wide = 25, foot = Math.round(y(x0 + 40));
+    for (let i = 0; i < 5; i++) {
+      const px = x0 + i * wide, tall = [50, 52, 51, 47, 27][i];
+      put(px, foot - tall, 5, tall + 14, S); put(px - 1, foot - 30, 7, 2, S);
+      if (i < 4) for (let q = 5; q < wide; q++) { const u = Math.abs((q - 4.5) / (wide - 5) * 2 - 1), under = 30 + 16 * Math.sqrt(1 - u ** 1.6), topy = i === 3 ? 47 - Math.max(0, q - 9) * 1.5 : 52 - (hash(px + q >> 1) % 3); if (topy > under && !(i === 3 && q > 16)) put(px + q, foot - topy, 1, topy - under, S); }
+    }
+    for (const [x, h, lean] of [[262, 12, 0], [280, 9, 1], [301, 14, -1], [388, 10, 1], [410, 13, 0], [426, 8, -1]]) { const f = Math.round(y(x)) + 3; for (let j = 0; j < h; j++) put(x + Math.round(lean * j / 5), f - j, 2, 1, S); put(x - 2 + Math.round(lean * h * 0.14), f - Math.round(h * 0.7), 6, 2, S); } // graves
+    for (let x = 0; x < T; x++) put(x, y(x) - (hash(x >> 1) & 1), 1, AH, S);
+  });
+  return [[far, 0.04], [bank(AH * 0.64, AH * 0.12, 5, 'rgba(120,62,46,.13)'), 0.07, 1.6], [mid, 0.13], [bank(AH * 0.82, AH * 0.08, 41, 'rgba(96,50,42,.12)'), 0.2, 3], [near, 0.28]];
+}
+// embers coming down slowly, swaying, some nearly out
+function embers(c0, scroll) {
+  const H2 = AH + 10, W2 = AW + 30;
+  for (let i = 0; i < 56; i++) {
+    const d = DROPS[i], near = i % 4 === 0, y = Math.floor((d.y * H2 + clock * (near ? 17 : 10 + i % 5)) % H2);
+    const x = Math.floor((((d.x * W2 - scroll * (near ? 0.6 : 0.25) + 5 * Math.sin(clock * 0.8 + i)) % W2) + W2) % W2) - 10;
+    if (x < c0 || y <= wallTop[x] + 1 || y >= wallBot[x] - 1) continue; // only in the open air
+    const heat = 0.5 + 0.5 * Math.sin(clock * (1.1 + d.x) + i * 2.1);
+    ac.fillStyle = heat > 0.75 ? C.ember : heat > 0.35 ? C.emberLo : '#6a2e1c';
+    ac.fillRect(x, y, 1, 1); if (near) ac.fillRect(x + 1, y, 1, 1);
+  }
 }
 const DROPS = Array.from({ length: 130 }, (_, i) => ({ x: Math.random(), y: Math.random(), near: i % 3 === 0 }));
 function rain(c0, scroll, count, slant) { // how many drops, and how far the wind leans them
