@@ -18,10 +18,10 @@ The game itself explains nothing: the menu is just the title, the levels and Set
   4. The leaving of Liverpool
   5. The parting glass
   6. Holy, holy, holy
-  7. O virtus Sapientiae
-  8. The rising of the moon
-  9. Preab san ól
-  10. Willy o'Winsbury
+  7. The rising of the moon
+  8. Preab san ól
+  9. Willy o'Winsbury
+  10. O virtus Sapientiae
   11. The rocky road to Dublin
   12. Auld lang syne, hard (one and a half times the speed, with walls half a semitone either side)
 
