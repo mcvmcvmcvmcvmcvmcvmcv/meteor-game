@@ -31,6 +31,7 @@ select,button{font:inherit;font-size:16px;color:var(--ink);background:#231a1e;bo
   box-shadow:inset -2px -2px 0 rgba(0,0,0,.45),inset 2px 2px 0 rgba(255,255,255,.07)}
 button:active{transform:translateY(2px);box-shadow:inset 2px 2px 0 rgba(0,0,0,.45)}
 select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+body:not(.keys) :focus-visible{outline:none}
 button.primary{background:var(--note);border-color:#ffb347;color:#1a0c06;font-weight:700;padding:0 20px;text-transform:uppercase;letter-spacing:.06em}
 button.ghost{background:transparent;border-color:#5a4646}
 input[type=range]{accent-color:var(--note);width:120px}
@@ -72,11 +73,6 @@ h1 b{color:var(--note);font-weight:400}
 .hostnote{margin:12px 0 0;padding:10px 12px;border:2px solid #5a4a30;background:rgba(50,34,16,.5);color:var(--hit);font-size:14px;max-width:68ch}
 #settings{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:0;background:var(--panel)}
 #settings .sep{flex-basis:100%;height:0}
-.calM{position:relative;height:22px;margin:4px 0 0;background:#2a2026;border:2px solid #4a3a3a;overflow:hidden}
-.calM i{display:block;height:100%;width:0;background:#6a4a3a}
-.calM.on i{background:var(--hit)}
-.calM b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--ink)}
-#calLine{display:block;width:100%;height:36px;margin:0;cursor:pointer}
 #levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin:16px 0 0;padding:0;list-style:none}
 .lvl{border-width:2px;width:100%;height:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;padding:12px 14px;border-radius:0;background:rgba(23,17,22,.94)}
 .lvl .num{grid-row:span 2;width:40px;height:40px;border-radius:0;display:grid;place-items:center;font-weight:800;background:#2a2026;color:var(--hit)}
@@ -119,18 +115,45 @@ h1 b{color:var(--note);font-weight:400}
 #hint b{color:var(--hit)}
 #hint.show{opacity:1}
 
-/* opening screen: pick your range */
-#range{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;background:rgba(11,8,12,.8);
+/* opening screens: pick your range, then set up the mic. The title and heading sit in the same place on both. */
+#range,#mic{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;background:rgba(11,8,12,.8);
   padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
-#range .box{text-align:center;max-width:620px;width:100%}
-#range h1{margin:0 0 22px;font-size:88px}
-#range h2{margin:0 0 14px;font-family:var(--gothic);font-weight:400;font-size:36px;line-height:1;color:var(--ink);text-shadow:3px 3px 0 #000}
+#range .box,#mic .box{text-align:center;max-width:620px;width:100%;min-height:416px}
+#range h1,#mic h1{margin:0 0 22px;font-size:88px}
+#range h2,#mic h2{margin:0 0 14px;font-family:var(--gothic);font-weight:400;font-size:36px;line-height:1;color:var(--ink);text-shadow:3px 3px 0 #000}
 #range .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rng{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:68px;padding:10px 12px;background:rgba(23,17,22,.94)}
 .rng b{font-weight:700;font-size:17px}
 .rng span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
 .rng:hover{border-color:var(--note)}
 .rng.on{border-color:var(--note);color:var(--hit)}
+#mic p{margin:-6px auto 0;max-width:46ch;min-height:2.8em;color:var(--dim);font-size:16px;text-wrap:balance}
+#micFire{position:static;width:288px;height:88px;margin:2px auto 12px;image-rendering:pixelated}
+#micBars{max-width:440px;margin:0 auto;min-height:46px}
+#micBars.hidden{display:block!important;visibility:hidden}
+.steps{display:grid;grid-template-columns:2fr 3fr;gap:8px}
+.step{font-size:13px;color:var(--dim);text-align:left;transition:color .3s}
+.step.now{color:var(--ink)}
+.step.done{color:var(--hit)}
+.calM{display:block;position:relative;height:18px;margin-bottom:4px;background:#231a1e;border:2px solid #4a3a3a;overflow:hidden}
+.step.now .calM{border-color:#8a6a54}
+.calM::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(11,8,12,.75) 8px 10px)}
+.calM i{display:block;height:100%;width:0;background:#7a6a60}
+.step.voice .calM i{background:var(--note)}
+.step.done .calM i{background:var(--hit)}
+.line{position:relative;height:44px}
+.line .calM{position:absolute;left:0;right:0;top:13px;margin:0}
+.line.on .calM i{background:var(--note)}
+#calLine{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;cursor:ew-resize}
+#calLine::-webkit-slider-runnable-track{height:44px;background:none}
+#calLine::-moz-range-track{height:44px;background:none}
+#calLine::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:34px;margin-top:5px;border:2px solid #000;border-radius:0;background:var(--ink)}
+#calLine::-moz-range-thumb{box-sizing:border-box;width:12px;height:34px;border:2px solid #000;border-radius:0;background:var(--ink)}
+.line.on #calLine::-webkit-slider-thumb{background:var(--hit)}
+.line.on #calLine::-moz-range-thumb{background:var(--hit)}
+#micBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;min-height:44px}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+.appear{animation:appear .4s ease-out}
 /* splash: the studio logo fades in once on load; Esc or a tap skips it */
 #splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000;transition:opacity .6s}
 #splash img{width:min(64vw,440px);height:auto;opacity:0;transition:opacity 1.1s}
@@ -138,12 +161,12 @@ h1 b{color:var(--note);font-weight:400}
 #splash.out{opacity:0;pointer-events:none}
 #splash.skip{transition-duration:.2s}
 @media(prefers-reduced-motion:reduce){#splash,#splash img{transition:none}}
-@media(max-width:600px){#range h1{font-size:64px}#range .opts{grid-template-columns:repeat(2,1fr)}}
-@media(max-height:500px){#range h1{font-size:52px;margin-bottom:10px}#range h2{font-size:28px;margin-bottom:8px}.rng{min-height:52px;padding:6px 10px}}
+@media(max-width:600px){#range h1,#mic h1{font-size:64px}#range .opts{grid-template-columns:repeat(2,1fr)}}
+@media(max-height:500px){#range .box,#mic .box{min-height:286px}#range h1,#mic h1{font-size:52px;margin-bottom:10px}#range h2,#mic h2{font-size:28px;margin-bottom:8px}#mic p{margin-top:-2px;max-width:none;min-height:1.4em;font-size:15px}#micFire{width:216px;height:66px;margin:2px auto 6px}#micBtns{margin-top:8px}.rng{min-height:52px;padding:6px 10px}}
 @media(hover:none),(pointer:coarse){select,button{font-size:16px;min-height:44px}.kbd{display:none}}
 @media(max-width:600px){h1{font-size:40px}.hstat{padding:5px 8px;gap:5px}.meter{width:46px}#lvlName{font-size:15px}#card{padding:18px}}
 @media(max-height:500px){#card{padding:14px 18px;max-width:min(640px,100%)}#card .stars{font-size:34px}}
-@media(prefers-reduced-motion:reduce){#banner{transition:none}}
+@media(prefers-reduced-motion:reduce){#banner{transition:none}.appear{animation:none}}
 </style>
 </head>
 <body>
@@ -208,6 +231,16 @@ h1 b{color:var(--note);font-weight:400}
       <h1><b>Meteor</b></h1>
       <h2 id="rangeTitle">Your Range</h2>
       <div class="opts" id="rangeOpts"></div>
+    </div>
+  </div>
+
+  <div id="mic" class="hidden" role="dialog" aria-labelledby="micTitle">
+    <div class="box">
+      <h1><b>Meteor</b></h1>
+      <div id="micSay" aria-live="polite"><h2 id="micTitle"></h2><p id="micText"></p></div>
+      <canvas id="micFire" width="72" height="22" aria-hidden="true"></canvas>
+      <div id="micBars"></div>
+      <div id="micBtns"></div>
     </div>
   </div>
 
@@ -531,7 +564,7 @@ function touchOnly() {
 setTimeout(touchOnly, 0); addEventListener('load', touchOnly);
 let micLevel = 0;
 const micCard = (title, body) => showCard(title, `${body}<p>${TOUCH_HINT}</p>`, [
-  { label: 'Play with touch', primary: true, fn: () => { hideCard(); $('input').value = 'mouse'; $('hostNote').classList.remove('hidden'); play(micLevel); } },
+  { label: 'Play with touch', primary: true, fn: () => { hideCard(); $('input').value = 'mouse'; $('hostNote').classList.remove('hidden'); if (cal) endCal(); else play(micLevel); } },
   { label: 'OK', fn: hideCard },
 ]);
 let micOpening = null; // asked for but not answered yet: a second ask waits for the same answer
@@ -638,71 +671,127 @@ const tellCal = () => { if (native) nativeMic.postMessage({ line: micCal ? micCa
 const useCal = () => { micCal = store.mic && store.mic.label === micLabel() ? store.mic : null; tellCal(); };
 const showCalBtn = () => $('calBtn').classList.toggle('hidden', micBlocked() || $('input').value !== 'mic');
 $('input').addEventListener('input', showCalBtn);
-const CAL_QUIET = 2, CAL_SING = 2.5, CAL_GIVE_UP = 12; // seconds
-let cal = null;
-const endCal = () => { cal = null; hideCard(); };
-const calMeter = '<div class="calM"><i></i></div>';
-async function calibrate() {
+const CAL_READ = 0.8, CAL_QUIET = 2, CAL_SING = 2.5, CAL_GIVE_UP = 12; // seconds: to read the screen, then to measure
+const CAL_WHY = 'The game listens to your room, then your voice, to tell them apart.';
+let cal = null;       // the step on screen: { phase, … }
+let calFirst = false; // part of the opening, rather than opened from Settings
+let calFire = 0.2;    // how hard the meteor on this screen burns, 0–1
+// one screen for every step: the title, meteor and buttons stay put while the words and the bar change
+function calShow(phase, title, text, bars, buttons, extra = {}) {
+  cal = { phase, at: 0, ...extra };
+  $('range').classList.add('hidden'); $('menu').classList.add('hidden'); $('mic').classList.remove('hidden');
+  $('micTitle').textContent = title; $('micText').textContent = text;
+  $('micSay').classList.remove('appear'); void $('micSay').offsetWidth; $('micSay').classList.add('appear');
+  $('micBars').classList.toggle('hidden', !bars);
+  if (bars && bars !== 'keep') $('micBars').innerHTML = bars;
+  $('micBtns').replaceChildren(...buttons.map(b => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.textContent = b.label; el.className = b.primary ? 'primary' : 'ghost'; el.onclick = b.fn;
+    return el;
+  }));
+  if ($('overlay').classList.contains('hidden')) $('micBtns').firstChild?.focus({ preventScroll: true });
+}
+function endCal() {
+  cal = null;
+  $('mic').classList.add('hidden'); $('menu').classList.remove('hidden');
+  (calFirst ? $('levels').querySelector('button') : $('calBtn'))?.focus({ preventScroll: true });
+}
+const calLeave = () => ({ label: calFirst ? 'Skip' : 'Cancel', fn: endCal });
+const CAL_STEPS = '<div class="steps"><div class="step"><span class="calM"><i></i></span>Room</div><div class="step voice"><span class="calM"><i></i></span>Voice</div></div>';
+// Says what's about to happen before the browser asks for the mic. A mic that's already calibrated goes straight to the result.
+function calibrate(first) {
+  calFirst = first; calFire = 0.2;
+  if (store.mic) calOpen(); else calIntro();
+}
+const calIntro = (text = CAL_WHY) => calShow('intro', 'Your Mic', text, CAL_STEPS, [{ label: 'Begin', primary: true, fn: () => calOpen(true) }, calLeave()]);
+async function calOpen(begin = false) {
+  calShow('open', 'Your Mic', begin ? CAL_WHY : '', begin ? 'keep' : null, [calLeave()]);
+  const mine = cal;
+  setTimeout(() => { if (cal === mine) $('micText').textContent = 'Waiting for the microphone. Allow it if you\'re asked.'; }, 700);
   audio = audio || new AudioContext();
   watchAudio();
   const unlocking = audio.state !== 'running' ? audio.resume() : null;
-  if (!(await startMic())) return;
+  const ok = await startMic();
+  if (cal !== mine) return; // skipped while the browser was asking
+  if (!ok) { calIntro(); return; }
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
-  if (mode !== 'menu') return; // a level was started while the browser was asking for the mic
-  micCal ? calAdjust() : calStart();
+  if (cal !== mine) return;
+  if (begin) calStart(); else if (micCal) calAdjust(); else calIntro('This is a different microphone. ' + CAL_WHY);
 }
-$('calBtn').addEventListener('click', calibrate);
+$('calBtn').addEventListener('click', () => calibrate(false));
 function calStart() {
-  cal = { phase: 'quiet', at: 0, room: [], voice: [], sung: 0 };
-  showCard('Be silent', calMeter, [{ label: 'Cancel', fn: endCal }]);
+  calShow('quiet', 'Be Silent', 'Listening to your room.', CAL_STEPS, [calLeave()], { room: [] });
+  $('micBars').querySelector('.step').classList.add('now');
+}
+function calSing(quiet) {
+  calShow('sing', 'Hold a Note', 'Any note, as loud as you usually sing.', 'keep', [calLeave()], { quiet, voice: [], sung: 0 });
+  const [room, voice] = $('micBars').querySelectorAll('.step');
+  room.className = 'step done'; voice.classList.add('now');
 }
 const pct = (a, q) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * q)];
 const dB = x => 20 * Math.log10(Math.max(x, 1e-6));
-// the measured levels, with a slider for the line a voice must pass to be heard
+// the live level, with the line a voice must pass to be heard
 function calAdjust() {
   const from = Math.round(dB(micCal.room) - 10), to = Math.round(dB(micCal.voice) + 15);
-  cal = { phase: 'adjust', from, to };
-  showCard('Calibrated', `<div class="calM"><i></i><b></b></div><input id="calLine" type="range" min="${from}" max="${to}" step="0.5" value="${dB(micCal.line)}" aria-label="How loud counts as singing">`, [
-    { label: 'Done', primary: true, fn: endCal },
-    { label: 'Again', fn: calStart },
-    { label: 'Automatic', fn: () => { delete store.mic; persist(); useCal(); endCal(); } },
-  ]);
+  calShow('adjust', 'Ready', 'Sing, and the meteor burns. Drag the line if it misses you, or burns on its own.',
+    `<div class="line"><span class="calM"><i></i></span><input id="calLine" type="range" min="${from}" max="${to}" step="0.5" value="${dB(micCal.line)}" aria-label="How loud counts as singing"></div>`, [
+      { label: calFirst ? 'Continue' : 'Done', primary: true, fn: endCal },
+      { label: 'Again', fn: calStart },
+      ...(calFirst ? [] : [{ label: 'Automatic', fn: () => { delete store.mic; persist(); useCal(); endCal(); } }]),
+    ], { from, to });
   $('calLine').addEventListener('input', e => { micCal.line = 10 ** (e.target.value / 20); persist(); tellCal(); });
 }
-function calFail() {
-  cal = null;
-  showCard('Too quiet', '<p>Your voice was lost in the room.</p>', [{ label: 'Again', primary: true, fn: calStart }, { label: 'Cancel', fn: hideCard }]);
-}
+const calFail = () => calShow('fail', 'Too Quiet', 'Your voice was lost in the room. Move closer to the mic, or sing louder.', 'keep', [{ label: 'Again', primary: true, fn: calStart }, calLeave()]);
 function calTick(dt) {
   if (!cal) return;
-  if (!micOpen()) { endCal(); return; } // the mic went away
-  if (!micNow) return;
-  const m = $('card').querySelector('.calM'), fill = k => { m.firstChild.style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
+  let fire = 0.2;
+  if (['quiet', 'sing', 'adjust'].includes(cal.phase)) {
+    if (!micOpen()) { cal.phase === 'adjust' ? endCal() : calIntro(); return; } // the mic went away
+    if (micNow) fire = calListen(dt);
+    if (!cal) return;
+  }
+  calFire += (fire - calFire) * (1 - Math.exp(-dt * (fire > calFire ? 9 : 4)));
+  drawCalFire(calFire);
+}
+// measures one frame, and returns how hard the meteor should burn
+function calListen(dt) {
+  const fill = (k, n = 0) => { $('micBars').querySelectorAll('.calM i')[n].style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
   if (cal.phase === 'adjust') {
-    const at = x => (dB(x) - cal.from) / (cal.to - cal.from);
-    fill(at(level)); m.classList.toggle('on', level >= micCal.line);
-    m.lastChild.style.left = `${at(micCal.line) * 100}%`;
-    return;
+    const heard = level >= micCal.line, k = Math.max(0, Math.min(1, (dB(level) - cal.from) / (cal.to - cal.from)));
+    // the slider's 12px handle stops 6px short of each end, so the level does too and the two line up
+    $('micBars').querySelector('.calM i').style.width = `calc(4px + ${k} * (100% - 8px))`;
+    $('micBars').querySelector('.line').classList.toggle('on', heard);
+    return heard ? 0.6 + 0.4 * k : 0;
   }
   cal.at += dt;
   if (cal.phase === 'quiet') {
-    if (cal.at > 0.4 && micNow.rms > 2e-5) cal.room.push(micNow.rms); // skip the click that started it
-    fill(cal.at / CAL_QUIET);
-    if (cal.at < CAL_QUIET) return;
-    cal.quiet = Math.max(2e-5, pct(cal.room, 0.8) || 0);
-    cal.phase = 'sing'; cal.at = 0;
-    showCard('Hold a note', calMeter, [{ label: 'Cancel', fn: endCal }]);
-    $('card').querySelector('.calM').classList.add('on');
-    return;
+    const at = cal.at - CAL_READ;
+    if (at < 0) return 0;
+    if (micNow.rms > 2e-5) cal.room.push(micNow.rms);
+    fill(at / CAL_QUIET);
+    if (at >= CAL_QUIET) calSing(Math.max(2e-5, pct(cal.room, 0.8) || 0));
+    return 0;
   }
-  if (micNow.clar < 0.3 && micNow.rms > cal.quiet * 1.5) { cal.voice.push(micNow.rms); cal.sung += dt; }
-  fill(cal.sung / CAL_SING);
-  if (cal.sung >= CAL_SING) {
+  const singing = micNow.clar < 0.3 && micNow.rms > cal.quiet * 1.5;
+  if (singing) { cal.voice.push(micNow.rms); cal.sung += dt; }
+  const done = cal.sung / CAL_SING;
+  fill(done, 1);
+  if (done >= 1) {
     // The line sits between the room and the voice, nearer the room: notes get far quieter than a comfortable held one.
     const room = cal.quiet, voice = pct(cal.voice, 0.3);
     micCal = store.mic = { label: micLabel(), room, voice, line: room ** 0.7 * voice ** 0.3 };
     persist(); tellCal(); calAdjust();
   } else if (cal.at > CAL_GIVE_UP) calFail();
+  return singing ? 0.35 + 0.65 * done : 0;
+}
+// the meteor on this screen: a cold rock until it hears you
+function drawCalFire(k) {
+  const game = ac;
+  ac = $('micFire').getContext('2d');
+  ac.clearRect(0, 0, 72, 22);
+  drawFire(37, 11, k * 7.5 + 0.25 * k * Math.sin(clock * 17), 6 + k * 28);
+  sprite(ROCKCORE, ROCKCORE_C, 36, 9);
+  ac = game;
 }
 
 /* ---------- the cave: built from the song ---------- */
@@ -845,7 +934,7 @@ async function play(li) {
   voice = { sum: 0, n: 0, ema: 0, hinted: false, offered: false }; $('hint').classList.remove('show');
   trail = []; parts = []; shake = 0; respawnAt = null;
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
-  $('menu').classList.add('hidden'); $('range').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
+  $('menu').classList.add('hidden'); $('range').classList.add('hidden'); $('mic').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
   mode = 'play'; last = performance.now(); cal = null;
   hud(); keepAwake(true); recStart();
@@ -1063,12 +1152,17 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault();
     if (mode === 'play' || mode === 'crash') pause();
+    else if (cal && e.code === 'Escape' && $('overlay').classList.contains('hidden')) endCal();
     else if (mode === 'paused' && e.code !== 'Escape') $('card').querySelector('button')?.click();
   }
   if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey && fsOK) { e.preventDefault(); toggleFullscreen(); }
   if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey && mode === 'play') hear();
   else if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey && !e.repeat && run && mode !== 'menu') sendReport();
 });
+
+// iPhones outline a button the game moves focus to even after a tap; only show the outline to someone using a keyboard
+addEventListener('keydown', () => document.body.classList.add('keys'), true);
+addEventListener('pointerdown', () => document.body.classList.remove('keys'), true);
 
 function showCard(title, html, buttons) {
   $('card').innerHTML = `<h2>${title}</h2>${html}<div class="btns"></div>`;
@@ -1402,7 +1496,8 @@ const C = {
 const STAR_C = ['#3a3040', '#6a5a68', '#a89aa0'];
 
 // art canvas: PD device pixels per art pixel, P css pixels per art pixel
-const art = document.createElement('canvas'), ac = art.getContext('2d');
+const art = document.createElement('canvas');
+let ac = art.getContext('2d'); // what the pixel art is painted on
 let PD = 0, P = 2, AW = 0, AH = 0, SKY = null, ROCK = null;
 const halfH = () => 5 * P; // the meteor's head is about 10 art pixels across
 const A = v => Math.round(v / P);
@@ -1545,7 +1640,7 @@ function draw() {
   // trail
   ac.fillStyle = '#5a2414'; // a smouldering trail
   for (let i = 0; i < trail.length; i += 2) { const p = trail[i]; ac.fillRect(A(xOf(p.t)), A(yOf(p.m)), 1, 1); }
-  if (mode !== 'crash') {
+  if (mode !== 'crash' && !cal) { // the mic screen has its own meteor
     const hx = A(heliX()), hy = A(yOf(hm));
     if (hovering) { // a held breath: puffs of air under the skids
       for (let k = 0; k < 3; k++) {
@@ -1632,9 +1727,16 @@ function drawMeteor(x, y, alpha) {
   disc(x, y, Math.round(14 * glow), 'rgba(224,112,42,.07)');
   disc(x, y, 8, 'rgba(255,190,90,.08)');
   ac.globalAlpha = alpha;
-  const R = 4.6 + 0.35 * Math.sin(clock * 17) + 0.2 * Math.sin(clock * 31), L = 15;
-  for (let py = -7; py <= 7; py++) {
-    for (let px = -L; px <= 6; px++) {
+  drawFire(x, y, 4.6 + 0.35 * Math.sin(clock * 17) + 0.2 * Math.sin(clock * 31), 15);
+  sprite(ROCKCORE, ROCKCORE_C, x, y - 2, alpha); // the rock itself, lit from the fire behind it
+  ac.globalAlpha = 1;
+}
+// fire of radius R around (x, y), with a tail L long
+function drawFire(x, y, R, L) {
+  const h = Math.max(7, Math.ceil(R + 2));
+  L = Math.round(L);
+  for (let py = -h; py <= h; py++) {
+    for (let px = -L; px < h; px++) {
       let heat = 1 - Math.hypot(px, py * 1.08) / R;
       if (px < 0) { // the tail, thinning and waving as it goes
         const along = -px / L, w = R * Math.pow(1 - along, 1.2) * (1 + 0.25 * Math.sin(clock * 21 + px * 0.9));
@@ -1646,8 +1748,6 @@ function drawMeteor(x, y, alpha) {
       ac.fillRect(x + px, y + py, 1, 1);
     }
   }
-  sprite(ROCKCORE, ROCKCORE_C, x, y - 2, alpha); // the rock itself, lit from the fire behind it
-  ac.globalAlpha = 1;
 }
 const ROCKCORE = ['.Rrr..', 'RRrrr.', 'Rrrrdd', 'rrrddd', '.rddd.'];
 const ROCKCORE_C = { R: '#9a6a44', r: '#5a3a2a', d: '#2a1a18' };
@@ -1816,7 +1916,7 @@ $('rangeOpts').addEventListener('click', e => {
   const b = e.target.closest('.rng'); if (!b) return;
   useRoot(+b.dataset.m);
   $('range').classList.add('hidden'); $('menu').classList.remove('hidden');
-  if (!micBlocked() && $('input').value === 'mic') calibrate();
+  if (!micBlocked() && $('input').value === 'mic') calibrate(true);
 });
 showRange();
 
