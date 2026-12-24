@@ -364,7 +364,7 @@ SONGS.scale2 = SONGS.scale;
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
-  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 132, tol: 50 },
+  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 132, tol: 50, turn: 0.5 },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
@@ -736,8 +736,9 @@ const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k);
 const lerpB = (a, b, k) => { k = ease(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
 // Give where two notes join: the old note's walls linger into the new note, since the
 // helicopter only gets there after you do (and you a moment after the beat).
-const before = n => Math.min(0.16, 0.4 * (n.end - n.start));
-const after = n => Math.min(0.22, 0.75 * (n.end - n.start));
+// (a level's `turn` scales both: less room makes the changes stricter)
+const before = n => Math.min(0.16, 0.4 * (n.end - n.start)) * (L.turn ?? 1);
+const after = n => Math.min(0.22, 0.75 * (n.end - n.start)) * (L.turn ?? 1);
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
