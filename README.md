@@ -23,7 +23,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
   Still in the game but hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy.
 
   The leaving of Liverpool is a traditional sailors' song, but it was only written down around 1940 and first published in 1951 (by William Doerflinger, from the singing of Richard Maitland). Check its rights before selling the game.
-- **Next note:** a small arrow and number float in the middle of the next turn: how many semitones to go up or down (piano keys, black ones included). Only the next one shows; once you've made the turn, the one after fades in.
+- **Next note:** a thin line at the next turn runs from the note you're on to the one coming, in one piece for each semitone (piano keys, black ones included): four pieces up means four keys up. Only the next turn has one; once you've made it, the one after fades in.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls
@@ -48,7 +48,7 @@ Every song is public domain or traditional. The melodies of the songs added most
 
 Each level can have its own theme (`THEMES` in `index.html`, picked by a level's `theme`); without one it's the cave. A theme changes only how a level looks, never its walls or timing.
 
-- **Auld lang syne** (both versions) is still the cave, but it opens on a burnt-out night: the silhouettes of ruined cathedrals against a smouldering sky, broken cloister arches, and embers falling through the open air.
+- **Auld lang syne** (both versions) is still the cave, but it opens on a burnt-out night: range behind range of jagged black mountains against a smouldering sky, and embers falling through the open air.
 - **Do re mi** (both versions) crosses an Alpine pass on a grey, rainy day, under an overhang of cave rock and over a slope of pines, with snowy peaks, wooded hills and the silhouette of a ruined castle behind.
 - **The leaving of Liverpool** follows the west coast of Ireland in a drizzle, under cave rock and over wet grass, with sea cliffs, walled fields, the silhouettes of a ruined abbey and its round tower, standing stones, wind-bent hawthorns and a tall ship on the horizon.
 
