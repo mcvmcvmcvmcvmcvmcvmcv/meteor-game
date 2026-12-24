@@ -195,7 +195,7 @@ h1 b{color:var(--note);font-weight:400}
         </span>
         <span class="sep"></span>
         <label class="ctl"><input id="unlockAll" type="checkbox"> Unlock all levels</label>
-        <label class="ctl" id="recordCtl" title="Keeps every run on this device. After a death, press R to save a report. It includes the last 20 seconds of your microphone."><input id="record" type="checkbox"> Record runs</label>
+        <label class="ctl" title="Keeps every run on this device. After a death, press R to save a report. It includes the last 20 seconds of your microphone."><input id="record" type="checkbox"> Record runs</label>
         <button id="resetProg" type="button" class="ghost">Reset progress</button>
       </div>
       <p class="hostnote hidden" id="hostNote">The microphone can't be used on this page, so you steer with your finger or the mouse: move it up and down to follow the notes. To steer by singing, open the game on its own site.</p>
@@ -415,7 +415,6 @@ SET.forEach(id => {
 $('setBtn').addEventListener('click', () => {
   const open = $('settings').classList.toggle('hidden') === false;
   showCalBtn();
-  $('recordCtl').classList.toggle('hidden', !!nativeMic);
   $('setBtn').setAttribute('aria-expanded', open);
 });
 $('resetProg').addEventListener('click', () => {
@@ -512,7 +511,15 @@ function showMicDbg() {
 // Inside the Pitch Lane iOS app, the app listens natively and sends readings here.
 const nativeMic = window.webkit?.messageHandlers?.pitchMic;
 let native = null;
-window.__pitch = (hz, rms) => { if (native) { native.hz = hz; native.rms = rms; native.seq++; } };
+// (clar, gate: how clear the pitch was and how loud it had to be; at: the app's own sound clock, in seconds)
+window.__pitch = (hz, rms, clar, gate, at) => {
+  if (!native) return;
+  native.hz = hz; native.rms = rms; native.at = at; native.seq++;
+  micNow = { rms, clar: clar ?? 1, gate, hz: hz || undefined };
+  if (MICDBG) Object.assign(MICDBG, { rms, clar, gate, hz: hz || null });
+};
+// the app says which microphone it's using, when it opens and when headphones come or go
+window.__micLabel = label => { if (native) { native.label = label; useCal(); } };
 const TOUCH_HINT = 'You can play with touch or the mouse instead (also in <b>Settings ▸ Input</b>).';
 // Some pages may never use the microphone (a sandboxed frame, such as when the game is hosted as a Claude artifact).
 // There the game starts in touch mode and says so.
@@ -534,8 +541,8 @@ async function startMic(li = 0) {
   if (analyser && micStream && micStream.getAudioTracks().some(tr => tr.readyState === 'live')) return true;
   if (analyser) releaseMic();
   if (nativeMic) {
-    const err = await new Promise(r => { window.__micReady = r; nativeMic.postMessage('start'); });
-    if (!err) { native = { hz: 0, rms: 0, seq: 0, used: 0 }; return true; }
+    const err = await new Promise(r => { window.__micReady = (e, label) => { native = e ? null : { hz: 0, rms: 0, seq: 0, used: 0, label }; r(e); }; nativeMic.postMessage('start'); });
+    if (!err) { useCal(); return true; }
     micCard('Microphone unavailable', `<p>${err === 'denied' ? 'The app doesn\'t have microphone access. Turn it on in the iPhone\'s Settings, then try again.' : 'The microphone couldn\'t be opened.'}</p>`);
     return false;
   }
@@ -547,8 +554,7 @@ async function startMic(li = 0) {
     audio = audio || new AudioContext();
     micFloor = null; // a new mic: learn its background level afresh
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    // a calibration only fits the mic it was made with
-    micCal = store.mic && store.mic.label === micLabel() ? store.mic : null;
+    useCal();
     const src = micSrc = audio.createMediaStreamSource(micStream);
     analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
@@ -616,12 +622,17 @@ function readPitch() {
   return median(recent);
 }
 // Calibrated, the game knows how loud you sing, so it can tell a pitch it can't make out from silence.
-const soundsLikeSinging = () => !!micCal && !!analyser && $('input').value === 'mic' && level >= Math.max(micCal.line, micCal.voice * 0.3);
+const soundsLikeSinging = () => !!micCal && micOpen() && $('input').value === 'mic' && level >= Math.max(micCal.line, micCal.voice * 0.3);
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 
 /* ---------- microphone calibration: a moment of silence, then a held note ---------- */
-const micLabel = () => micStream?.getAudioTracks()[0]?.label || '';
-const showCalBtn = () => $('calBtn').classList.toggle('hidden', !!nativeMic || micBlocked() || $('input').value !== 'mic');
+const micOpen = () => !!analyser || !!native;
+const micLabel = () => native ? native.label || '' : micStream?.getAudioTracks()[0]?.label || '';
+// in the app, its own detector does the listening, so it needs the line too
+const tellCal = () => { if (native) nativeMic.postMessage({ line: micCal ? micCal.line : null }); };
+// a calibration only fits the mic it was made with
+const useCal = () => { micCal = store.mic && store.mic.label === micLabel() ? store.mic : null; tellCal(); };
+const showCalBtn = () => $('calBtn').classList.toggle('hidden', micBlocked() || $('input').value !== 'mic');
 $('input').addEventListener('input', showCalBtn);
 const CAL_QUIET = 2, CAL_SING = 2.5, CAL_GIVE_UP = 12; // seconds
 let cal = null;
@@ -648,9 +659,9 @@ function calAdjust() {
   showCard('Calibrated', `<div class="calM"><i></i><b></b></div><input id="calLine" type="range" min="${from}" max="${to}" step="0.5" value="${dB(micCal.line)}" aria-label="How loud counts as singing">`, [
     { label: 'Done', primary: true, fn: endCal },
     { label: 'Again', fn: calStart },
-    { label: 'Automatic', fn: () => { micCal = null; delete store.mic; persist(); endCal(); } },
+    { label: 'Automatic', fn: () => { delete store.mic; persist(); useCal(); endCal(); } },
   ]);
-  $('calLine').addEventListener('input', e => { micCal.line = 10 ** (e.target.value / 20); persist(); });
+  $('calLine').addEventListener('input', e => { micCal.line = 10 ** (e.target.value / 20); persist(); tellCal(); });
 }
 function calFail() {
   cal = null;
@@ -658,7 +669,7 @@ function calFail() {
 }
 function calTick(dt) {
   if (!cal) return;
-  if (!analyser) { endCal(); return; } // the mic went away
+  if (!micOpen()) { endCal(); return; } // the mic went away
   if (!micNow) return;
   const m = $('card').querySelector('.calM'), fill = k => { m.firstChild.style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
   if (cal.phase === 'adjust') {
@@ -684,7 +695,7 @@ function calTick(dt) {
     // The line sits between the room and the voice, nearer the room: notes get far quieter than a comfortable held one.
     const room = cal.quiet, voice = pct(cal.voice, 0.3);
     micCal = store.mic = { label: micLabel(), room, voice, line: room ** 0.7 * voice ** 0.3 };
-    persist(); calAdjust();
+    persist(); tellCal(); calAdjust();
   } else if (cal.at > CAL_GIVE_UP) calFail();
 }
 
@@ -878,6 +889,8 @@ function stopTape() {
   try { tape.src.disconnect(tape.node); } catch {}
   tape.node.disconnect(); tape = null;
 }
+// In the app, the app keeps the tape. 'keep' sets it aside at a death; 'tape' hands it over for a report.
+const appTape = () => new Promise(r => { window.__tape = clip => r(clip); nativeMic.postMessage({ tape: 'send' }); setTimeout(() => r(null), 5000); });
 function cutTape() {
   if (!tape || !tape.end) return null;
   const x = new Float32Array(tape.ring.length);
@@ -886,8 +899,9 @@ function cutTape() {
 }
 function recStart() {
   run = null;
-  if (!$('record').checked || nativeMic) { stopTape(); return; }
-  if ($('input').value === 'mic') startTape(); else stopTape();
+  const on = $('record').checked, tapeOn = on && $('input').value === 'mic';
+  if (nativeMic) nativeMic.postMessage({ record: tapeOn }); else if (tapeOn) startTape(); else stopTape();
+  if (!on) return;
   const sum = { at: new Date().toISOString(), song: L.song, root: +$('root').value, input: $('input').value, calibrated: !!micCal, deaths: [] };
   run = { sum, frames: [], events: [], clip: null };
   runs.push(sum); if (runs.length > RUNS_KEPT) runs = runs.slice(-RUNS_KEPT);
@@ -897,14 +911,14 @@ function recEvent(what) { if (run) run.events.push([r4(t), Math.round(performanc
 function recFrame(now) {
   if (!run) return;
   const v = t - lag, b = bandAt(v), n = noteAt(v), m = $('input').value === 'mic' && micNow || {};
-  run.frames.push([r4(t), audio ? +audio.currentTime.toFixed(4) : null, Math.round(now), r4(hm), r4(pitch), r4(m.hz), r4(m.rms), r4(m.clar), r4(m.gate), r4(b[0]), r4(b[1]), n ? n.midi : null,
+  run.frames.push([r4(t), native ? +(native.at ?? 0).toFixed(4) : audio ? +audio.currentTime.toFixed(4) : null, Math.round(now), r4(hm), r4(pitch), r4(m.hz), r4(m.rms), r4(m.clar), r4(m.gate), r4(b[0]), r4(b[1]), n ? n.midi : null,
     (hovering ? 1 : 0) | (unheardFor > 0 && soundsLikeSinging() ? 2 : 0) | (v < safeUntil ? 4 : 0) | (crackleAt ? 8 : 0)]);
   if (run.frames.length > FRAMES_KEPT) run.frames.splice(0, 5000);
   if (mode !== 'crash') return;
   const R = run;
   R.sum.deaths.push({ t: r4(t), why: whyDied(R.frames) }); saveRuns();
   R.clip = null; // a moment later, so the crash itself is on the tape
-  setTimeout(() => { if (run === R) R.clip = cutTape(); }, 250);
+  setTimeout(() => { if (run !== R) return; if (native) nativeMic.postMessage({ tape: 'keep' }); else R.clip = cutTape(); }, 250);
 }
 // The likeliest reason for a death, from the frames leading up to it.
 function whyDied(fr) {
@@ -926,21 +940,26 @@ function packClip(c) {
   let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
   return { rate: c.rate, end: c.end, scale: pk / 32767, int16: btoa(s) };
 }
-function makeReport() {
-  const tr = micStream && micStream.getAudioTracks()[0], clip = run.clip || cutTape();
+function makeReport(clip) {
+  const tr = micStream && micStream.getAudioTracks()[0];
   return JSON.stringify({
     report: 1, made: new Date().toISOString(), page: document.lastModified, agent: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio],
     settings: store.settings, song: L.song, tempo: L.tempo, tol, lag: LAG, range: [lo, hi],
-    mic: tr ? { label: tr.label, state: tr.readyState, muted: tr.muted, ...tr.getSettings?.(), deviceId: undefined, groupId: undefined } : null,
+    mic: tr ? { label: tr.label, state: tr.readyState, muted: tr.muted, ...tr.getSettings?.(), deviceId: undefined, groupId: undefined } : native ? { label: native.label, app: true } : null,
     calibration: micCal, floor: micFloor, audio: audio ? { rate: audio.sampleRate, state: audio.state, latency: audio.baseLatency } : null,
-    run: run.sum, events: run.events, columns: FRAME_COLS, flags: '1 holding breath, 2 loud but unclear, 4 safe after waking, 8 octave drop', frames: run.frames, runs, clip: clip && packClip(clip),
+    run: run.sum, events: run.events, columns: FRAME_COLS, flags: '1 holding breath, 2 loud but unclear, 4 safe after waking, 8 octave drop', frames: run.frames, runs, clip: clip && (clip.int16 ? clip : packClip(clip)),
   });
 }
 const touchScreen = matchMedia('(pointer:coarse)');
 async function sendReport() {
   if (!run) return;
   const name = `meteor-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
-  const file = new File([makeReport()], name, { type: 'application/json' });
+  if (nativeMic) {
+    if (mode === 'play' || mode === 'crash') pause();
+    nativeMic.postMessage({ share: name, text: makeReport($('input').value === 'mic' ? await appTape() : null) });
+    return;
+  }
+  const file = new File([makeReport(run.clip || cutTape())], name, { type: 'application/json' });
   if (touchScreen.matches && navigator.canShare?.({ files: [file] })) {
     if (mode === 'play' || mode === 'crash') pause();
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
