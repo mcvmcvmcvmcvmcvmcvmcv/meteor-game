@@ -534,8 +534,12 @@ const micCard = (title, body) => showCard(title, `${body}<p>${TOUCH_HINT}</p>`, 
   { label: 'Play with touch', primary: true, fn: () => { hideCard(); $('input').value = 'mouse'; $('hostNote').classList.remove('hidden'); play(micLevel); } },
   { label: 'OK', fn: hideCard },
 ]);
-async function startMic(li = 0) {
+let micOpening = null; // asked for but not answered yet: a second ask waits for the same answer
+function startMic(li = 0) {
   micLevel = li;
+  return micOpening ||= openMic().finally(() => { micOpening = null; });
+}
+async function openMic() {
   if (native) return true;
   // reuse the open mic unless the phone has dropped it (a headset connecting or disconnecting ends the track)
   if (analyser && micStream && micStream.getAudioTracks().some(tr => tr.readyState === 'live')) return true;
@@ -638,14 +642,16 @@ const CAL_QUIET = 2, CAL_SING = 2.5, CAL_GIVE_UP = 12; // seconds
 let cal = null;
 const endCal = () => { cal = null; hideCard(); };
 const calMeter = '<div class="calM"><i></i></div>';
-$('calBtn').addEventListener('click', async () => {
+async function calibrate() {
   audio = audio || new AudioContext();
   watchAudio();
   const unlocking = audio.state !== 'running' ? audio.resume() : null;
   if (!(await startMic())) return;
   if (unlocking) await Promise.race([unlocking, new Promise(r => setTimeout(r, 400))]);
+  if (mode !== 'menu') return; // a level was started while the browser was asking for the mic
   micCal ? calAdjust() : calStart();
-});
+}
+$('calBtn').addEventListener('click', calibrate);
 function calStart() {
   cal = { phase: 'quiet', at: 0, room: [], voice: [], sung: 0 };
   showCard('Be silent', calMeter, [{ label: 'Cancel', fn: endCal }]);
@@ -841,7 +847,7 @@ async function play(li) {
   $('lvlName').textContent = `${li + 1}. ${L.name}`;
   $('menu').classList.add('hidden'); $('range').classList.add('hidden'); hideCard(); $('banner').classList.remove('show', 'died');
   $('hud').classList.remove('hidden'); $('breathBtn').classList.remove('hidden');
-  mode = 'play'; last = performance.now();
+  mode = 'play'; last = performance.now(); cal = null;
   hud(); keepAwake(true); recStart();
   if ($('ref').value === 'on') playRef(notes[0].midi, 0.3);
 }
@@ -1795,7 +1801,7 @@ if (fsOK) {
     <p>Open Meteor from its icon and it fills the screen.</p>`, [{ label: 'OK', primary: true, fn: hideCard }]));
 }
 
-/* ---------- opening screen: pick your range (every time the game opens) ---------- */
+/* ---------- opening screen: pick your range, then calibrate the mic (every time the game opens) ---------- */
 // Each choice sets the starting note; the notes shown are the lowest and highest you'd sing in the songs on show.
 const RANGES = [[36, 'Deep bass'], [43, 'Bass'], [48, 'Baritone'], [52, 'Tenor'], [55, 'Alto'], [60, 'Soprano']];
 function showRange() {
@@ -1810,6 +1816,7 @@ $('rangeOpts').addEventListener('click', e => {
   const b = e.target.closest('.rng'); if (!b) return;
   useRoot(+b.dataset.m);
   $('range').classList.add('hidden'); $('menu').classList.remove('hidden');
+  if (!micBlocked() && $('input').value === 'mic') calibrate();
 });
 showRange();
 
