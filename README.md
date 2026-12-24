@@ -23,7 +23,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
   Still in the game but hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy.
 
   The leaving of Liverpool is a traditional sailors' song, but it was only written down around 1940 and first published in 1951 (by William Doerflinger, from the singing of Richard Maitland). Check its rights before selling the game.
-- **Next note:** a thin line at the next turn runs from the note you're on to the one coming, in one piece for each semitone (piano keys, black ones included): four pieces up means four keys up. Only the next turn has one; once you've made it, the one after fades in.
+- **Next note:** small glowing dots at the next turn lead from the note you're on to the one coming, one for each semitone (piano keys, black ones included): four dots up means four keys up, and the last dot is the note itself. Only the next turn has them; once you've made it, the ones after fade in.
 - **Souls:** pale motes run along the middle of each note. You only gather one when you're close to the note: within 45% of the distance to the walls, about a third of a semitone on Auld lang syne. The share you gather sets your stars:
   - ★ for finishing
   - ★★ for 60% of the souls

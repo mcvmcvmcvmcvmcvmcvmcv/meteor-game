@@ -1927,6 +1927,7 @@ function draw() {
     }
     T.weather?.(c0, scroll);
     drawCourse(c0, cur);
+    drawTurns();
   }
   // trail
   ac.fillStyle = '#5a2414'; // a smouldering trail
@@ -1961,7 +1962,7 @@ function draw() {
   if (sk) { ctx.fillStyle = C.void; ctx.fillRect(0, 0, cv.width, cv.height); }
   ctx.drawImage(art, sx * PD, sy * PD, AW * PD, AH * PD);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (mode !== 'menu') { drawTurns(); drawSyllables(cur); drawKeys(cur); drawLyrics(cur); drawProgress(); }
+  if (mode !== 'menu') { drawSyllables(cur); drawKeys(cur); drawLyrics(cur); drawProgress(); }
   if (scraping && mode === 'play') { // a red frame while you scrape a wall
     const b = 6; ctx.fillStyle = 'rgba(200,48,58,.55)';
     ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); ctx.fillRect(0, 0, b, H); ctx.fillRect(W - b, 0, b, H);
@@ -2046,26 +2047,24 @@ function explode(x, y) {
   }
 }
 const wordSize = () => Math.round(Math.max(12, Math.min(16, rowH() * 0.95)));
-// where the pitch turns, how far: a thin line from one note to the next, in one piece for each key
-function turnLine(n, nx) {
-  const w = Math.max(1, Math.round(wordSize() * 0.19 * dpr) / dpr);
-  return { d: nx.midi - n.midi, x: Math.round(xOf(nx.start) - 2 * w), w, from: yOf(n.midi), to: yOf(nx.midi) };
-}
-function drawTurns() { // only the next one, so there's never more than one to read
+// where the pitch turns, how far: small glowing dots from one note to the next, one for each key, the last on the note itself.
+// Only the next turn has them, so there's never more than one to read
+function drawTurns() {
   const now = vt(), at = noteIdx(now);
   let i = Math.max(0, at);
   while (i + 1 < notes.length && notes[i + 1].midi === notes[i].midi) i++;
   if (i + 1 >= notes.length) return;
-  const { d, x, w, from } = turnLine(notes[i], notes[i + 1]), key = rowH(), gap = Math.max(3, Math.round(key * 0.34));
-  if (x > W) return;
-  const same = at < 1 || notes[at - 1].midi === notes[at].midi; // a repeated note isn't a turn: the line is already up
-  ctx.globalAlpha = 0.9 * (same ? 1 : Math.min(1, (now - notes[at].start) / 0.3));
-  for (let k = 0; k < Math.abs(d); k++) {
-    const y = Math.round(from - (d > 0 ? k + 1 : -k) * key + gap / 2), h = Math.round(key - gap);
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + 1, y + 1, w, h);
-    ctx.fillStyle = C.flame; ctx.fillRect(x, y, w, h);
+  const n = notes[i], d = notes[i + 1].midi - n.midi, x = A(xOf(notes[i + 1].start)) - 4;
+  if (x > AW + 4) return;
+  const same = at < 1 || notes[at - 1].midi === notes[at].midi; // a repeated note isn't a turn: the dots are already up
+  ac.globalAlpha = same ? 1 : Math.min(1, (now - notes[at].start) / 0.3);
+  for (let k = 1; k <= Math.abs(d); k++) {
+    const y = A(yOf(n.midi + Math.sign(d) * k));
+    ac.fillStyle = 'rgba(224,112,42,.16)'; ac.fillRect(x - 2, y - 1, 6, 4); ac.fillRect(x - 1, y - 2, 4, 6);
+    ac.fillStyle = 'rgba(240,140,60,.42)'; ac.fillRect(x - 1, y, 4, 2); ac.fillRect(x, y - 1, 2, 4);
+    ac.fillStyle = C.flame; ac.fillRect(x, y, 2, 2);
   }
-  ctx.globalAlpha = 1;
+  ac.globalAlpha = 1;
 }
 function drawSyllables(cur) {
   const x0 = KBW(), size = wordSize();
@@ -2231,7 +2230,7 @@ showRange();
   (img.decode ? img.decode() : Promise.resolve()).then(start, start);
 })();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, turnLine, xOf, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, xOf, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
