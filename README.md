@@ -32,7 +32,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
   Still in the game but hidden: Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy.
 
   Where the newer songs come from:
-  - Tutorial is the major scale, down and back up, with our own words.
+  - Tutorial is the major scale, down and back up, with our own words, after Auld lang syne.
   - The leaving of Liverpool is a traditional sailors' song, but it was only written down around 1940 and first published in 1951 (by William Doerflinger, from the singing of Richard Maitland). Check its rights before selling the game.
   - The parting glass (verse 1) is traditional, from the 18th century.
   - O virtus Sapientiae is by Hildegard von Bingen (12th century). The notes follow a published transcription of the Riesencodex manuscript, checked against a second one. Chant has no written rhythm, so the note lengths are ours: even notes, with room to breathe at the end of each phrase.
