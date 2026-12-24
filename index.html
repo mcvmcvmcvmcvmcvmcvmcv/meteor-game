@@ -2006,27 +2006,21 @@ function turnBox(n, nx) {
   if (d < 0 && nx.lyr && nx.lyr !== '_' && y + h / 2 > word) x = Math.min(x, xOf(nx.start) - w / 2 - 2); // a small step down: keep clear of the word
   return { d, x: Math.round(x - w / 2), y: Math.round(y), w, h };
 }
-function drawTurns() {
+function drawTurns() { // only the next one, so there's never more than one number to read
   const now = vt(), q = markDot();
-  let next = true; // the first turn still ahead is the bright one
-  for (let i = 0; i + 1 < notes.length; i++) {
-    const n = notes[i], nx = notes[i + 1];
-    if (nx.midi === n.midi) continue;
-    const gone = now - nx.start, lit = gone < 0 && next;
-    if (gone < 0) next = false;
-    if (gone > 0.3) continue;
-    const a = xOf(nx.start);
-    if (a < KBW() - 40) continue;
-    if (a > W + 60) break;
-    const { d, x, y } = turnBox(n, nx);
-    const paint = (dx, col) => {
-      ctx.fillStyle = col;
-      for (let k = 0; k < 3; k++) ctx.fillRect(x + dx + (2 - k) * q, y + dx + (d > 0 ? k - 1.5 : 0.5 - k) * q, (2 * k + 1) * q, q); // a stepped arrowhead
-      [...String(Math.abs(d))].forEach((c, k) => { for (let j = 0; j < 15; j++) if (DIGITS[c][j] === '1') ctx.fillRect(x + dx + (6.5 + 4 * k + j % 3) * q, y + dx + ((j / 3 | 0) - 2.5) * q, q, q); });
-    };
-    ctx.globalAlpha = gone > 0 ? 1 - gone / 0.3 : lit ? 1 : 0.6;
-    paint(1, 'rgba(0,0,0,.7)'); paint(0, lit || gone > 0 ? C.flame : C.bone);
-  }
+  let i = Math.max(0, noteIdx(now)), made = i ? notes[i].start : -1;
+  while (i + 1 < notes.length && notes[i + 1].midi === notes[i].midi) i++;
+  if (i + 1 >= notes.length) return;
+  const { d, x, y } = turnBox(notes[i], notes[i + 1]);
+  if (x > W) return;
+  const paint = (dx, col) => {
+    ctx.fillStyle = col;
+    for (let k = 0; k < 3; k++) ctx.fillRect(x + dx + (2 - k) * q, y + dx + (d > 0 ? k - 1.5 : 0.5 - k) * q, (2 * k + 1) * q, q); // a stepped arrowhead
+    [...String(Math.abs(d))].forEach((c, k) => { for (let j = 0; j < 15; j++) if (DIGITS[c][j] === '1') ctx.fillRect(x + dx + (6.5 + 4 * k + j % 3) * q, y + dx + ((j / 3 | 0) - 2.5) * q, q, q); });
+  };
+  const same = notes[noteIdx(now) - 1]?.midi === notes[noteIdx(now)]?.midi; // a repeated note isn't a turn: the mark is already up
+  ctx.globalAlpha = 0.9 * (same ? 1 : Math.min(1, Math.max(0, now - made) / 0.3));
+  paint(1, 'rgba(0,0,0,.7)'); paint(0, C.flame);
   ctx.globalAlpha = 1;
 }
 function drawSyllables(cur) {
