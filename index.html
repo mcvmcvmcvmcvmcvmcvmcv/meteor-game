@@ -364,7 +364,7 @@ SONGS.scale2 = SONGS.scale;
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
-  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 132, tol: 50, turn: 0.5 },
+  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 132, tol: 50, turn: 0.5, scroll: 2 },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
@@ -1350,7 +1350,8 @@ const KBW = () => 44 + safe.l;
 const top = () => mode === 'menu' ? 24 : hudH + 12;
 const bottom = () => H - (mode === 'menu' ? 24 : 50 + safe.b);
 const heliX = () => KBW() + Math.max(64, (W - KBW()) * 0.24);
-const pps = () => Math.max(115, (W - heliX()) / 3.4);
+// how fast the cave comes at you, in pixels per second; a level's `scroll` multiplies it
+const pps = () => Math.max(115, (W - heliX()) / 3.4) * (mode !== 'menu' && L?.scroll || 1);
 const rowH = () => (bottom() - top()) / (hi - lo);
 const yOf = m => bottom() - (m - lo) * rowH();
 const mOfY = y => lo + (bottom() - y) / rowH();
