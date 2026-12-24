@@ -358,10 +358,13 @@ const SONGS = {
 
 // Auld lang syne sung four times through, with no break: the same cave, four times as long.
 SONGS.auld4 = [].concat(SONGS.auld, SONGS.auld, SONGS.auld, SONGS.auld);
+// The same scale in a cave half as wide: notes a semitone apart no longer share any room, so nothing in between passes.
+SONGS.scale2 = SONGS.scale;
 
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
+  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 66,  tol: 50 },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
@@ -381,7 +384,7 @@ const ALL_LEVELS = [
 // The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
 const SHOWN = ['auld', 'auld4', 'emmanuel'];
-const SONGBOOK_EXTRA = ['scale', 'holy', 'ode'];
+const SONGBOOK_EXTRA = ['scale', 'scale2', 'holy', 'ode'];
 const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
 const difficulty = i => Math.min(5, 1 + Math.floor(i / 2.2));
