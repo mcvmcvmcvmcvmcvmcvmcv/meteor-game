@@ -417,7 +417,7 @@ const ALL_LEVELS = [
   { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
   { song: 'auld2',       name: 'Auld lang syne, narrow',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5 },
   { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
-  { song: 'liverpool',   name: 'The leaving of Liverpool', tempo: 84, tol: 72 },
+  { song: 'liverpool',   name: 'The leaving of Liverpool', tempo: 84, tol: 60, step: [0.5, 0.45] },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
   { song: 'danny',       name: 'Danny boy',               tempo: 72,  tol: 65 },
@@ -863,9 +863,11 @@ const lerpB = (a, b, k) => { k = ease(k); return [a[0] + (b[0] - a[0]) * k, a[1]
 // Give where two notes join: the old note's walls linger into the new note, since the
 // helicopter only gets there after you do (and you a moment after the beat).
 // (a level's `turn` scales the two: less room makes the changes stricter. Big leaps need most of it after the beat,
-// while the meteor catches up)
-const before = n => Math.min(0.16, 0.4 * (n.end - n.start)) * (L.turn?.[0] ?? 1);
-const after = n => Math.min(0.22, 0.75 * (n.end - n.start)) * (L.turn?.[1] ?? 1);
+// while the meteor catches up. So a level can also give a `step`, the scale for neighbouring notes; moves in between get
+// in between, up to the full `turn` for an octave)
+const turnBy = (k, a, b) => { const big = L.turn?.[k] ?? 1; return L.step ? L.step[k] + (big - L.step[k]) * Math.min(1, Math.max(0, Math.abs(a.midi - b.midi) - 2) / 10) : big; };
+const before = (n, nx) => Math.min(0.16, 0.4 * (n.end - n.start)) * turnBy(0, n, nx);
+const after = (n, pv) => Math.min(0.22, 0.75 * (n.end - n.start)) * turnBy(1, pv, n);
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
@@ -880,9 +882,9 @@ function bandAt(time) {
     let b = nb(n);
     // a very quick note is a glide between its neighbours: their walls stay open across it
     if (n.end - n.start < 0.26) { if (joined(pv, n)) b = uni(b, nb(pv)); if (joined(n, nx)) b = uni(b, nb(nx)); }
-    if (joined(pv, n)) { if (time < n.start + after(n)) b = uni(b, nb(pv)); }
+    if (joined(pv, n)) { if (time < n.start + after(n, pv)) b = uni(b, nb(pv)); }
     else if (time < n.start + GRACE) b = lerpB(OPEN(), b, (time - (n.start - RAMP)) / (RAMP + GRACE));
-    if (joined(n, nx)) { if (time > n.end - before(n)) b = uni(b, nb(nx)); }
+    if (joined(n, nx)) { if (time > n.end - before(n, nx)) b = uni(b, nb(nx)); }
     // before a long rest the walls open just ahead of the note's end: singers let go a touch early
     else if (time > n.end - release(n)) b = uni(b, lerpB(nb(n), OPEN(), (time - (n.end - release(n))) / (release(n) + 0.1)));
     return b;
