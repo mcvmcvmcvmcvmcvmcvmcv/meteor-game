@@ -576,8 +576,8 @@ function releaseMic() {
 }
 
 let level = 0, recent = [], unvoiced = 0, mouseMidi = null, micFloor = null, micFloorAt = 0, noPitchFor = 0;
-const CRACKLE = 0.4; // seconds an octave drop must last to be believed
-let steady = null, steadyAt = 0, crackleAt = 0; // the last steadily held pitch, and when a crackle in it began
+const CRACKLE = 1.5, CRACKLE_NEW = 0.4; // the longest an octave drop is doubted, in seconds: while singing, and right after a silence
+let steady = null, steadyAt = 0, crackleAt = 0, crackleMax = 0, sungFrom = 0; // the last steadily held pitch, when a crackle in it began, and when this stretch of singing did
 let micCal = null, micNow = null; // this mic's calibration { label, room, voice, line }, and its latest reading
 function readPitch() {
   if ($('input').value === 'mouse') { level = mouseMidi == null ? 0 : 0.2; return mouseMidi; }
@@ -592,17 +592,22 @@ function readPitch() {
     analyser.getFloatTimeDomainData(buf);
     f = yin(buf, audio.sampleRate);
   }
-  if (!f) { if (++unvoiced > 3) { recent = []; crackleAt = 0; } return recent.length ? median(recent) : null; }
+  if (!f) { if (++unvoiced > 3) { recent = []; crackleAt = sungFrom = 0; } return recent.length ? median(recent) : null; }
   unvoiced = 0;
-  // A steady voice can crackle: for up to about 0.2 s every other vibration comes out different, which measures as
-  // the same note an octave down though nobody hears it that way. No song here drops an octave, so when a steady
-  // voice seems to, keep it where it was, and only believe the drop if it lasts.
+  // A voice can crackle: for a moment (half a second at times) every other vibration comes out different, which
+  // measures as the same note an octave down though nobody hears it that way. No song here drops more than 8
+  // semitones, so when a voice seems to fall about an octave in one go, lift it back to where it was, even while it
+  // slides to the next note. Believe the drop once it has lasted as long as the singing before it, so that a moment
+  // misheard an octave too high can't get stuck there.
   const now = performance.now();
   let p = 69 + 12 * Math.log2(f / 440);
-  if (steady != null && now - steadyAt < 2000 && Math.abs(steady - 12 - p) < 2.5) {
-    crackleAt = crackleAt || now;
-    if (now - crackleAt < CRACKLE * 1000) p += 12;
+  const was = recent.length === 5 ? median(recent) : steady != null && now - steadyAt < 2000 ? steady : null;
+  if (was != null && was - p > 9.5 && was - p < 17) {
+    if (!crackleAt) { crackleAt = now; crackleMax = sungFrom ? Math.min(CRACKLE * 1000, now - sungFrom) : CRACKLE_NEW * 1000; }
+    if (now - crackleAt < crackleMax) p += 12;
+    else sungFrom = now;
   } else crackleAt = 0;
+  sungFrom = sungFrom || now;
   recent.push(p);
   if (recent.length > 5) recent.shift();
   if (recent.length === 5 && Math.max(...recent) - Math.min(...recent) < 2.5) { steady = median(recent); steadyAt = now; }
