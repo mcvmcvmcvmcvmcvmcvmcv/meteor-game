@@ -412,8 +412,8 @@ SONGS.auld2 = SONGS.auld;
 
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
-  { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
-  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 99,  tol: 50, turn: [0.67, 0.67], scroll: 1.5 },
+  { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100, theme: 'alps' },
+  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 99,  tol: 50, turn: [0.67, 0.67], scroll: 1.5, theme: 'alps' },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
@@ -1527,16 +1527,17 @@ const halfH = () => 5 * P; // the meteor's head is about 10 art pixels across
 const A = v => Math.round(v / P);
 function artSetup() {
   const pd = Math.max(2, Math.round(2.1 * hs() * dpr));
-  if (pd === PD && art.width === Math.ceil(cv.width / pd)) return;
+  const T = theme();
+  if (pd === PD && T === painted && art.width === Math.ceil(cv.width / pd) && art.height === Math.ceil(cv.height / pd)) return;
   PD = pd; P = pd / dpr; AW = art.width = Math.ceil(cv.width / pd); AH = art.height = Math.ceil(cv.height / pd);
-  SKY = makeSky(); ROCK = makeRock();
+  painted = T; SKY = makeSky(T.sky); ROCK = T.top(); FLOOR = T.floor ? T.floor() : ROCK; LAYERS = T.layers ? T.layers() : null;
 }
 // ordered dither between bands of night colour
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-function makeSky() {
+function makeSky(bands) {
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
   const g = c.getContext('2d'), img = g.createImageData(AW, AH);
-  const cols = ['#060407', '#09060a', '#0d080e', '#120b13', '#170e17'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const cols = bands.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   for (let y = 0; y < AH; y++) {
     const f = (y / AH) * (cols.length - 1), b = Math.floor(f), fr = f - b;
     for (let x = 0; x < AW; x++) {
@@ -1592,23 +1593,231 @@ function disc(cx, cy, r, color) {
 
 const STARS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.75, p: Math.random() * 6, b: Math.random() }));
 const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); return (n ^ (n >>> 15)) >>> 0; };
+/* ---------- themes: what each level is made of ---------- */
+// A theme gives the sky's bands of colour, the stuff the walls are cut from (`top`, `floor`: tiles), how their edges are
+// drawn, the colours of the marks inside, and what's behind and in front of it all. A level without one is the cave.
+const THEMES = {
+  cave: {
+    sky: ['#060407', '#09060a', '#0d080e', '#120b13', '#170e17'],
+    top: makeRock, floor: null, // the same rock above and below
+    wall: [C.rust, C.rust], guide: ['#3e2a28', '#8a6a3a'], rung: ['#33262c', '#5e4a44', '#8a7466'],
+    stone: '#120c10', lip: C.edge, ink: ['#4a3c3a', '#a8968a'], arrow: ['#3e302e', '#7a5c4c'],
+    back(scroll) { // stars, two ridges of distant rock
+      for (const s of STARS) {
+        const x = (((s.x * AW - scroll * 0.03) % AW) + AW) % AW | 0;
+        const tw = Math.sin(clock * (1 + s.b) + s.p);
+        ac.fillStyle = STAR_C[tw > 0.6 ? 2 : tw > -0.3 ? 1 : 0]; ac.fillRect(x, s.y * AH | 0, 1, 1);
+      }
+      ridge(scroll * 0.12, AH * 0.62, AH * 0.08, '#140d14', 0.012);
+      ridge(scroll * 0.25, AH * 0.75, AH * 0.07, '#1a1119', 0.02);
+    },
+    edge(c, wc, yt, yb, pt, pb) {
+      ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1); ac.fillRect(c, yb + 1, 1, 1);
+      ac.fillStyle = C.edgeHi; ac.fillRect(c, Math.min(yb, pb), 1, Math.abs(yb - pb) + 1);
+      if ((hash(wc) & 15) === 0) { ac.fillStyle = C.edge; ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1)); } // drips
+    },
+  },
+  // a wet grey day on an Alpine pass: storm cloud above, pine slopes below
+  alps: {
+    sky: ['#2c343c', '#38424a', '#465159', '#535f66', '#5c686c'],
+    top: makeCloud, floor: makePines, layers: makeAlps,
+    wall: ['#71818c', '#87935a'], guide: ['#2c373e', '#d09a56'], rung: ['#46525a', '#98a2a2', '#d8d4c4'],
+    stone: '#2c1e16', lip: '#6a4830', ink: ['#5c4a3c', '#d2c2a2'], arrow: ['#4c3a2e', '#a87c4c'], board: true,
+    back(scroll) {
+      for (const [img, f] of LAYERS) { const w = img.width; for (let x = -(Math.round(scroll * f) % w); x < AW; x += w) ac.drawImage(img, x, 0); }
+    },
+    edge(c, wc, yt, yb, pt, pb) {
+      const puff = 2 + Math.round(1.6 * Math.abs(Math.sin(wc * 0.13)) + 1.6 * Math.abs(Math.sin(wc * 0.051 + 1))); // the cloud's torn, paler underside
+      ac.fillStyle = '#333e47'; ac.fillRect(c, yt - puff - 2, 1, puff + 2);
+      ac.fillStyle = '#414e58'; ac.fillRect(c, yt - puff, 1, puff);
+      ac.fillStyle = '#5a6974'; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
+      ac.fillStyle = '#2b3230'; ac.fillRect(c, yb + 1, 1, 4 + (hash(wc >> 1) & 1)); // wet stone under the turf
+      ac.fillStyle = '#3f4c30'; ac.fillRect(c, yb + 1, 1, 1 + (hash(wc) & 1));
+      ac.fillStyle = Math.abs(yb - pb) > 2 ? '#565e5a' : '#66743f'; ac.fillRect(c, Math.min(yb, pb), 1, Math.abs(yb - pb) + 1);
+      if ((hash(wc) & 7) === 0) { ac.fillStyle = '#56643a'; ac.fillRect(c, yb - 1, 1, 1); } // tufts of grass
+    },
+    life: alpsLife, weather: rain, steam: true,
+  },
+};
+const theme = () => THEMES[mode !== 'menu' && L?.theme || 'cave'];
+let LAYERS = null, FLOOR = null, painted = null; // the theme the tiles below were made for
+
+// a square tile whose edges join up; `put` wraps round them
+function tile(S, base, paint) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const put = (x, y, w, h, col) => { g.fillStyle = col; for (const dx of [0, -S]) for (const dy of [0, -S]) g.fillRect(x + dx, y + dy, w, h); };
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  paint(put, rnd, S);
+  return { pat: ac.createPattern(c, 'repeat'), S };
+}
+// storm cloud: heavy, overlapping billows
+function makeCloud() {
+  return tile(128, '#1f262d', (put, rnd, S) => {
+    for (let i = 0; i < 95; i++) {
+      const x = Math.floor(rnd() * S), y = Math.floor(rnd() * S), r = 5 + Math.floor(rnd() * 9), dark = rnd() < 0.4;
+      for (let dy = -r; dy <= r; dy++) {
+        const w = Math.round(Math.sqrt(r * r - dy * dy) * 1.5), up = dy / r;
+        put((x - w + S) % S, (y + Math.round(dy * 0.6) + S) % S, w * 2, 1, up < -0.7 ? '#313b44' : up < 0.2 ? (dark ? '#232b33' : '#29323a') : dark ? '#1b2228' : '#20272e');
+      }
+    }
+  });
+}
+// a slope of dark, dripping pines, row behind row
+function makePines() {
+  return tile(128, '#111917', (put, rnd, S) => {
+    for (let row = 0; row < 16; row++) for (let k = 0; k < 13; k++) {
+      const x = Math.floor(k * S / 13 + rnd() * 7 + (row % 2) * 5) % S, foot = row * 8 + Math.floor(rnd() * 5), h = 12 + Math.floor(rnd() * 7);
+      const [mid, hi, lo] = [['#1b2925', '#2b3f37', '#141e1b'], ['#1f2e27', '#31463a', '#16211c'], ['#18242a', '#263840', '#121b1f']][Math.floor(rnd() * 3)];
+      for (let j = 0; j < h; j++) { // a pine: tiers of branches, wider as they go down
+        const w = Math.max(0, Math.floor(j * 0.34) - (j % 4 === 0 && j ? 1 : 0)), y = (foot - h + j + S * 2) % S;
+        put((x - w + S) % S, y, w * 2 + 1, 1, mid);
+        if (w) { put((x - w + S) % S, y, 1, 1, hi); put((x + 1) % S, y, w, 1, lo); }
+      }
+    }
+  });
+}
+// the view across the valley, far to near: snowy peaks, a hill with a ruined castle, wooded hills with a chapel
+function makeAlps() {
+  const T = 512, wave = (x, list) => list.reduce((s, [k, a, p]) => s + a * Math.sin(x / T * Math.PI * 2 * k + p), 0); // whole waves, so tiles join
+  const layer = paint => { const c = document.createElement('canvas'); c.width = T; c.height = AH; const g = c.getContext('2d'); paint(g, (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, Math.round(y), w, h); }); return c; };
+  const mist = (g, from, to, col) => { for (let y = Math.round(from); y < to; y++) for (let x = 0; x < T; x++) if (BAYER[(y & 3) * 4 + (x & 3)] < 0.75 * (y - from) / (to - from)) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } };
+  const pine = (put, x, y, h, col) => { for (let j = 0; j < h; j++) { const w = Math.max(0, Math.floor(j * 0.34) - (j % 4 === 0 && j ? 1 : 0)); put(x - w, y - h + j, w * 2 + 1, 1, col); } };
+  const PEAKS = [[40, .40, 1.15], [104, .27, 1.4], [160, .42, 1.1], [232, .20, 1.5], [292, .38, 1.2], [350, .30, 1.35], [420, .24, 1.45], [476, .39, 1.1]]; // where, how high (of the screen), how steep
+  const far = layer((g, put) => {
+    for (let x = 0; x < T; x++) {
+      let y = AH, side = 0, ph = 0;
+      for (const [px, py, st] of PEAKS) for (const off of [-T, 0, T]) {
+        const d = x - px - off, e = Math.abs(d); // steep at the top, with broken shoulders lower down
+        const v = AH * py + e * st - Math.min(e * 0.5, 9) * Math.abs(Math.sin(e * 0.09 + px)) + 2.5 * Math.abs(Math.sin(d * 0.33 + px)) * Math.min(1, e / 8);
+        if (v < y) { y = v; side = d; ph = px; }
+      }
+      y = Math.round(y) + (hash(x >> 1) & 1);
+      const deep = 5 + (AH * 0.6 - y) * 0.36 + (hash(x) % 7) + 5 * Math.sin(x * 0.55); // snow lies deeper towards the tops
+      let from = y, was = null;
+      for (let q = y; q <= AH * 0.82; q++) { // the lit face and the shaded one meet along a crooked ridge
+        const lit = side < 5 * Math.sin(q * 0.17 + ph) + (q - y) * 0.12, gully = (x * 2 + q) % 23 < 2 + (hash(x >> 2) & 3) && q - y > 4;
+        const col = q - y < deep && !gully ? (lit ? '#8b979c' : '#66737b') : lit ? '#4e5a63' : '#434f58';
+        if (col !== was) { if (was) put(x, from, 1, q - from, was); from = q; was = col; }
+      }
+      if (was) put(x, from, 1, AH, was);
+    }
+    mist(g, AH * 0.5, AH * 0.8, '#505c65');
+  });
+  const mid = layer((g, put) => {
+    const y = x => AH * 0.66 - wave(x, [[1, AH * .05, 5.2], [3, AH * .035, 1], [7, AH * .012, 2]]);
+    // the castle: one tower still has its roof, one has lost it
+    const cx = 330, cy = Math.round(y(cx)) + 4, S = '#2f393f', hi = '#46525a';
+    const tower = (x, w, h, roof) => {
+      put(x, cy - h, w, h + 6, S); put(x, cy - h, 1, h, hi);
+      if (roof) for (let j = 0; j < roof; j++) { const r = Math.round((w / 2 + 1) * (j + 1) / roof); put(x + (w >> 1) - r, cy - h - roof + j, r * 2 + (w & 1), 1, '#28313a'); }
+      else for (let i = 0; i < w; i++) put(x + i, cy - h - (i % 3 === 0 ? 2 : 0) + (i > w * 0.6 ? 3 : 0), 1, 3, S);
+    };
+    put(cx - 20, cy - 13, 44, 20, S); for (let i = -20; i < 24; i += 4) put(cx + i, cy - 15, 2, 2, S);
+    tower(cx - 24, 8, 26, 12); tower(cx - 6, 10, 38, 16); tower(cx + 18, 9, 21, 0); tower(cx + 9, 5, 30, 9);
+    put(cx - 2, cy - 30, 1, 3, C.flame); put(cx - 21, cy - 18, 1, 2, '#b8803c'); // someone is still in there
+    for (let x = 0; x < T; x++) put(x, y(x), 1, AH, '#36424a');
+    for (let x = 0; x < T; x += 4) if (Math.abs(x - cx) > 26 || hash(x) % 3 === 0) pine(put, x, y(x) + 3, 6 + hash(x) % 5, hash(x + 1) & 1 ? '#313d44' : '#36424a');
+    mist(g, AH * 0.66, AH * 0.88, '#46525a');
+  });
+  const near = layer((g, put) => {
+    const y = x => AH * 0.83 - wave(x, [[2, AH * .04, 0.6], [5, AH * .02, 3], [9, AH * .008, 1]]);
+    for (let x = 0; x < T; x++) put(x, y(x), 1, AH, '#263230');
+    for (let x = 0; x < T; x += 3) pine(put, x, y(x) + 4, 9 + hash(x) % 8, ['#263230', '#2a3734', '#222d2c'][hash(x + 2) % 3]);
+    const old = ac; ac = g;
+    sprite(CHAPEL, CHAPEL_C, 236, Math.round(y(246)) - CHAPEL.length + 3); sprite(HUT, HUT_C, 392, Math.round(y(400)) - HUT.length + 4);
+    ac = old;
+    for (const x of [228, 232, 259, 264, 386, 413, 418]) pine(put, x, y(x) + 6, 13 + hash(x) % 5, '#1f2a28');
+  });
+  return [[far, 0.05], [mid, 0.13], [near, 0.28]];
+}
+const CHAPEL = [ // with a Bavarian onion dome
+  '......k...............', '.....kkk..............', '......k...............', '......k...............', '.....kgk..............', '....kGgdk.............', '...kGggddk............', '..kGgggdddk...........', '..kGgggdddk...........', '...kGggddk............', '....kGgdk.............', '...kkkkkkk............',
+  '...kpppqqk............', '...kppyqqk............', '...kppyqqk............', '...kpppqqkkkkkkkkkk...', '...kpppqqkrrrrrrrrrk..', '...kpppqqkrRrrrRrrrrk.', '...kpppqqkkkkkkkkkkkkk', '...kpppqqkpppppppppqk.', '...kpppqqkppyppyppyqk.', '...kpkkqqkppyppyppyqk.', '...kpkkqqkpppppppppqk.', '...kkkkkkkkkkkkkkkkkk.',
+];
+const CHAPEL_C = { k: '#1c2322', g: '#4c6a5e', G: '#6a8a7a', d: '#38504a', p: '#7e8078', q: '#5c605c', r: '#4a3430', R: '#5e423a', y: '#e8b050' };
+const HUT = [ // half-timbered, with someone home
+  '...............kk...', '....kkkkkkkkkkkkkk..', '...krrrrrrrrrrrrrk..', '..krrRrrrrRrrrrRrrk.', '.krrrrrrRrrrrrrrrrrk', 'kkkkkkkkkkkkkkkkkkkk',
+  '..kpWppWpppWppWpWk..', '..kpWyyWpppWyyWpWk..', '..kWWyyWWWWWyyWWWk..', '..kpWppWwwwWppWpWk..', '..kWpppWwwwWpppWWk..', '..kkkkkkkkkkkkkkkk..',
+];
+const HUT_C = { k: '#1c1a1a', r: '#4a3430', R: '#5e423a', p: '#86847a', W: '#3a2a20', w: '#54382a', y: '#e8b050' };
+// the bell knights: stout travellers whose armour is cast like a cowbell, tired and in no hurry
+const KNIGHT = [
+  '...........e.........', '..........eee........', '..........ee.........', '.........rer.........', '.......kkkkkkk.......', '......khhmmmddk......', '.....khhmmmmmddk.....', '.....khmmmmmmmdk.....', '.....kkkkkkkkkkk.....', '.....khmkmkmkmdk.....', '......khmmmmmdk......',
+  '.....kbBBBBBbbbk.....', '....khhmmmmmmmddk....', '...khhmmmmmmmmmddk...', '...khhmmmmmmmmmddk...', '..khhmmmmmmmmmmmddk..', '..khhmmmmmmmmmmmddk..', '..khmmmmmmmmmmmmmdk..', '.khhmmmmmmmmmmmmmddk.', '.kbBBBBBBBBBBBBbbbbk.', '.khhmmbmmmbmmmbmmddk.', 'khhmmmmmmmmmmmmmmmddk', 'khhmmmmmmmmmmmmmmmddk', 'kkkkkkkkkkkkkkkkkkkkk',
+];
+const KNIGHT_C = { k: '#1a1e20', h: '#a2aaaa', m: '#6e777a', d: '#4a5255', b: '#7c6230', B: '#b8954a', e: '#d8ccb0', r: '#7a3030' };
+const TANKARD = ['fffff..', 'fffffk.', 'wWwWwkk', 'bbbbbdk', 'wWwWwkk', 'wWwWwk.'];
+const TANKARD_C = { f: '#e8e0cc', w: '#7a5236', W: '#5a3a26', b: '#8a8a90', d: '#1a1e20', k: '#3a3e42' };
+// x is the knight's middle, y the ground; `up` is how far the tankard is raised, 0 to 1
+function bellKnight(x, y, standing, up) {
+  const leg = standing ? 6 : 2, x0 = x - 10, y0 = y - leg - KNIGHT.length + 1, nod = !up && !standing && Math.sin(clock * 1.3) > 0.2 ? 1 : 0;
+  // his greatsword, stood in the ground beside him
+  const sx = x0 - 6, sy = y - 33;
+  ac.fillStyle = '#1a1e20'; ac.fillRect(sx - 1, sy + 9, 4, 25);
+  ac.fillStyle = '#8a9496'; ac.fillRect(sx, sy + 9, 1, 24); ac.fillStyle = '#566064'; ac.fillRect(sx + 1, sy + 9, 1, 24);
+  ac.fillStyle = '#b8954a'; ac.fillRect(sx - 4, sy + 8, 10, 1); ac.fillRect(sx, sy, 2, 2); ac.fillStyle = '#5a3a26'; ac.fillRect(sx, sy + 2, 2, 6);
+  // boots: stood on, or stuck straight out in front of him
+  for (const lx of [x - 6, x + 2]) { ac.fillStyle = '#1a1e20'; ac.fillRect(lx - 1, y - leg, 7, leg + 1); ac.fillStyle = '#5a6366'; ac.fillRect(lx, y - leg, 4, leg); }
+  sprite(KNIGHT.slice(11), KNIGHT_C, x0, y0 + 11); sprite(KNIGHT.slice(0, 11), KNIGHT_C, x0, y0 + nod); // the helm nods as he dozes
+  const hy = y0 + 15 - Math.round(up * 13);
+  ac.fillStyle = '#1a1e20'; ac.fillRect(x + 7, Math.min(hy + 2, y0 + 15), 5, Math.abs(hy - y0 - 13) + 3);
+  ac.fillStyle = '#6e777a'; ac.fillRect(x + 8, Math.min(hy + 3, y0 + 16), 3, Math.abs(hy - y0 - 13) + 1);
+  sprite(TANKARD, TANKARD_C, x + 9, hy);
+}
+// who and what you pass: a knight dozing where the song starts, who lifts his tankard as you go by; another on his feet at
+// the end; and between them, on clearings down the slope, a chapel, a hut, more knights
+function alpsLife() {
+  const ground = (x, w) => { let y = 0; for (let k = 0; k <= 4; k++) y = Math.max(y, A(yOf(bandAt(tOfX((x + w * k / 4) * P))[0]) + halfH())); return y; };
+  const cheers = x => { const d = A(heliX()) - x; return Math.max(0, Math.min(1, (d + 34) / 14, (74 - d) / 20)); };
+  const meet = (time, standing) => {
+    const x = A(xOf(time)); if (x < -40 || x > AW + 40) return;
+    const y = Math.min(ground(x - 10, 20), A(bottom()) - 4); // on a grassy knoll
+    for (let j = 0; j < 8; j++) { ac.fillStyle = j ? '#34402c' : '#66743f'; ac.fillRect(x - 22 - j * 3, y + 1 + j, 44 + j * 6, 1); }
+    bellKnight(x, y + 1, standing, cheers(x));
+  };
+  meet(1.5, false);
+  const last = notes[notes.length - 1];
+  if (last) meet(last.end + 1.1, true);
+  const step = 2.6; // seconds between clearings
+  for (let k = Math.max(0, Math.floor((tOfX(0) - LEAD) / step) - 1); LEAD + k * step < Math.min(tOfX(W) + 1, last.end - 1); k++) {
+    const kind = k % 4, x = A(xOf(LEAD + 1 + k * step)), w = [22, 26, 20, 26][kind], h = [24, 38, 12, 38][kind];
+    if (x + w < -8 || x > AW + 8) continue;
+    const y = ground(x - 4, w + 8) + 18 + h; // below the signposts
+    if (y + 5 > A(bottom())) continue;
+    for (let c = -6; c < w + 6; c++) { // a misty gap between the trees
+      const e = Math.min(c + 6, w + 5 - c), tall = h + 5 - Math.max(0, 9 - e) * 2 - (hash(c + k * 57 >> 1) % 5);
+      if (tall > 0) { ac.fillStyle = '#2c3a38'; ac.fillRect(x + c, y - tall, 1, tall); ac.fillStyle = '#374644'; ac.fillRect(x + c, y - (tall >> 1), 1, tall >> 1); }
+    }
+    ac.fillStyle = '#2b3230'; ac.fillRect(x - 6, y + 1, w + 12, 3); ac.fillStyle = '#4c5a34'; ac.fillRect(x - 7, y, w + 14, 2); ac.fillStyle = '#66743f'; ac.fillRect(x - 6, y, w + 12, 1);
+    if (kind === 0) sprite(CHAPEL, CHAPEL_C, x, y - CHAPEL.length); else if (kind === 2) sprite(HUT, HUT_C, x, y - HUT.length); else bellKnight(x + 15, y - 1, k % 8 === 3, 0);
+  }
+}
+const DROPS = Array.from({ length: 130 }, (_, i) => ({ x: Math.random(), y: Math.random(), near: i % 3 === 0 }));
+function rain(c0, scroll) {
+  const H2 = AH + 12, W2 = AW + 40;
+  for (const d of DROPS) {
+    const y = (d.y * H2 + clock * (d.near ? 300 : 210)) % H2, x = (((d.x * W2 - scroll * (d.near ? 1 : 0.6) - y * 0.22) % W2) + W2) % W2 - 8, n = d.near ? 4 : 2;
+    ac.fillStyle = d.near ? 'rgba(178,198,206,.30)' : 'rgba(160,180,190,.18)';
+    ac.fillRect(x + 1 | 0, y - n | 0, 1, n); ac.fillRect(x | 0, y | 0, 1, n);
+  }
+  ac.fillStyle = 'rgba(190,208,214,.55)'; // splashes on the turf
+  const beat = Math.floor(clock * 9);
+  for (let c = c0; c < AW; c++) if (hash(c + scroll + beat * 7919) % 70 === 0) { ac.fillRect(c - 1, wallBot[c] - 2, 1, 1); ac.fillRect(c + 1, wallBot[c] - 2, 1, 1); ac.fillRect(c, wallBot[c] - 1, 1, 1); }
+}
+
 let wallTop = [], wallBot = [];
 function draw() {
   if (!W || !H) return;
   artSetup();
   const scroll = A(t * pps()), x0 = KBW(), cur = noteAt(vt()), hh = halfH();
-  // night sky, stars, two ridges of distant rock
+  const T = theme();
   ac.drawImage(SKY, 0, 0);
-  for (const s of STARS) {
-    const x = (((s.x * AW - scroll * 0.03) % AW) + AW) % AW | 0;
-    const tw = Math.sin(clock * (1 + s.b) + s.p);
-    ac.fillStyle = STAR_C[tw > 0.6 ? 2 : tw > -0.3 ? 1 : 0]; ac.fillRect(x, s.y * AH | 0, 1, 1);
-  }
-  ridge(scroll * 0.12, AH * 0.62, AH * 0.08, '#140d14', 0.012);
-  ridge(scroll * 0.25, AH * 0.75, AH * 0.07, '#1a1119', 0.02);
+  T.back(scroll);
 
   // cave walls, one column of art pixels at a time, in stone blocks
-  ROCK.pat.setTransform(new DOMMatrix().translate(-(scroll % ROCK.S), 0));
+  for (const k of [ROCK, FLOOR]) k.pat.setTransform(new DOMMatrix().translate(-(scroll % k.S), 0));
   const c0 = Math.max(0, Math.floor(x0 / P) - 1);
   wallTop = []; wallBot = [];
   for (let c = c0; c < AW; c++) {
@@ -1616,23 +1825,25 @@ function draw() {
     const j = hash(wc >> 2), j2 = hash((wc >> 2) + 9999);
     const yt = A(yOf(b[1]) - hh) - (j & 1), yb = A(yOf(b[0]) + hh) + (j2 & 1);
     wallTop[c] = yt; wallBot[c] = yb;
-    ac.fillStyle = ROCK.pat; ac.fillRect(c, 0, 1, yt); ac.fillRect(c, yb, 1, AH - yb);
+    ac.fillStyle = ROCK.pat; ac.fillRect(c, 0, 1, yt); ac.fillStyle = FLOOR.pat; ac.fillRect(c, yb, 1, AH - yb);
     // edges, joined down steep steps so a wall never looks broken
     const pt = c > c0 ? wallTop[c - 1] : yt, pb = c > c0 ? wallBot[c - 1] : yb;
-    ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1); ac.fillRect(c, yb + 1, 1, 1);
-    ac.fillStyle = C.edgeHi; ac.fillRect(c, Math.min(yb, pb), 1, Math.abs(yb - pb) + 1);
-    if ((hash(wc) & 15) === 0) { ac.fillStyle = C.edge; ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1)); } // drips
+    T.edge(c, wc, yt, yb, pt, pb);
   }
   if (mode !== 'menu') {
     // the walls of each note are rust-red; the one you're flying through burns
     for (const n of notes) {
       const a = Math.max(c0, A(xOf(n.start))), z = Math.min(AW - 1, A(xOf(n.end)));
       if (z < c0 || a >= AW) continue;
-      ac.fillStyle = n === cur ? (scraping ? C.blood : C.ember) : C.rust;
-      for (let c = a; c <= z; c++) { ac.fillRect(c, wallTop[c] - 1, 1, 1); ac.fillRect(c, wallBot[c], 1, 1); }
+      ac.fillStyle = n === cur ? (scraping ? C.blood : C.ember) : T.wall[0];
+      for (let c = a; c <= z; c++) ac.fillRect(c, wallTop[c] - 1, 1, 1);
+      if (n !== cur) ac.fillStyle = T.wall[1];
+      for (let c = a; c <= z; c++) ac.fillRect(c, wallBot[c], 1, 1);
       ac.fillStyle = '#00000055'; // a shadow just inside the rock
       for (let c = a; c <= z; c++) { ac.fillRect(c, wallTop[c] - 2, 1, 1); ac.fillRect(c, wallBot[c] + 1, 1, 1); }
     }
+    T.life?.();
+    T.weather?.(c0, scroll);
     drawRunes(c0);
     drawCourse(c0, cur);
   }
@@ -1649,6 +1860,10 @@ function draw() {
       ac.globalAlpha = 1;
     }
     const blink = mode === 'play' && t < safeUntil && Math.sin(clock * 22) < -0.2;
+    if (T.steam) for (let k = 0; k < 7; k++) { // the rain hisses off it
+      const ph = (clock * 1.1 + k / 7) % 1, w = ph < 0.4 ? 1 : 2;
+      ac.fillStyle = `rgba(206,216,218,${(0.5 * (1 - ph)).toFixed(2)})`; ac.fillRect(hx + 3 - Math.round(ph * 26 + 3 * Math.sin(k * 2.4 + ph * 5)), hy - 6 - Math.round(ph * 13), w, w);
+    }
     drawMeteor(hx, hy, blink ? 0.35 : 1);
   }
   for (const q of parts) {
@@ -1707,7 +1922,7 @@ function runeBox(n, nx) {
   return { d, x, y: d > 0 ? y - h - 3 : y + 4, w, h };
 }
 function drawRunes(c0) {
-  const now = vt();
+  const now = vt(), T = theme();
   let next = true; // the first turn still ahead burns
   for (let i = 0; i + 1 < notes.length; i++) {
     const n = notes[i], nx = notes[i + 1];
@@ -1720,14 +1935,15 @@ function drawRunes(c0) {
     for (let k = 1; k <= Math.abs(d); k++) {
       const ry = A(yOf(n.midi + s * k)), last = k === Math.abs(d);
       ac.fillStyle = '#0b080c'; ac.fillRect(rx - 6, ry + 1, 6, 1);
-      ac.fillStyle = past ? '#33262c' : lit ? (last ? C.flame : C.ember) : last ? '#8a7466' : '#5e4a44';
+      ac.fillStyle = past ? T.rung[0] : lit ? (last ? C.flame : C.ember) : T.rung[last ? 2 : 1];
       ac.fillRect(rx - 6, ry, 6, 1);
     }
     if (lit) { ac.fillStyle = `rgba(224,112,42,${Math.sin(clock * 9) > 0 ? .13 : .1})`; ac.fillRect(x - 2, y - 1, w + 4, h + 2); ac.fillRect(x - 1, y - 2, w + 2, h + 4); }
-    ac.fillStyle = '#120c10'; ac.fillRect(x + 1, y, w - 2, h); ac.fillRect(x, y + 1, w, h - 2);
-    ac.fillStyle = lit ? C.rust : C.edge; ac.fillRect(x + 1, y + h - 1, w - 2, 1); ac.fillRect(x + w - 1, y + 1, 1, h - 2); // light catches the far lip
-    const ink = { '#': past ? '#4a3c3a' : lit ? C.flame : '#a8968a' };
-    sprite(RUNE[d > 0 ? 'up' : 'down'], { '#': past ? '#3e302e' : lit ? C.ember : '#7a5c4c' }, x + 2, y + 2);
+    if (T.board) { ac.fillStyle = '#54402e'; if (d > 0) { ac.fillRect(x + 3, y - 6, 1, 6); ac.fillRect(x + w - 4, y - 6, 1, 6); } else ac.fillRect(x + (w >> 1) - 1, y + h, 2, 6); } // a signpost: hung from above, or on a stake
+    ac.fillStyle = T.stone; ac.fillRect(x + 1, y, w - 2, h); ac.fillRect(x, y + 1, w, h - 2);
+    ac.fillStyle = lit ? C.rust : T.lip; ac.fillRect(x + 1, y + h - 1, w - 2, 1); ac.fillRect(x + w - 1, y + 1, 1, h - 2); // light catches the far lip
+    const ink = { '#': past ? T.ink[0] : lit ? C.flame : T.ink[1] };
+    sprite(RUNE[d > 0 ? 'up' : 'down'], { '#': past ? T.arrow[0] : lit ? C.ember : T.arrow[1] }, x + 2, y + 2);
     [...String(Math.abs(d))].forEach((c, k) => sprite(RUNE[c], ink, x + 9 + k * 6, y + 2));
   }
 }
@@ -1737,7 +1953,7 @@ function drawCourse(c0, cur) {
     const a = Math.max(c0, A(xOf(n.start))), z = Math.min(AW, A(xOf(n.end)));
     if (z < c0 || a >= AW) continue;
     const y = A(yOf(n.midi));
-    ac.fillStyle = n === cur ? '#8a6a3a' : '#3e2a28';
+    ac.fillStyle = theme().guide[n === cur ? 1 : 0];
     for (let x = a - (a % 4); x < z; x += 4) if (x >= a) ac.fillRect(x, y, 2, 1);
   }
   // souls

@@ -46,6 +46,10 @@ Every song is public domain or traditional. The melodies of the songs added most
 
 ## Look
 
+Each level can have its own theme (`THEMES` in `index.html`, picked by a level's `theme`); without one it's the cave. A theme changes only how a level looks, never its walls or timing.
+
+- **Do re mi** (both versions) crosses an Alpine pass on a grey, rainy day. The storm cloud is the ceiling and a pine slope is the floor, with snowy peaks, a ruined castle and onion-domed chapels behind. The bell knights are the game's own: stout travellers in armour cast like cowbells, dozing with a tankard. One lifts it to you as you set off, another when you make it to the end.
+
 Pixel art. The cave, meteor and souls are painted on a small canvas, then scaled up with hard edges. The pixel size follows the screen and the song's range, about 2–3 CSS px per pixel. Text (keys, syllables, lyrics) is drawn on top at full resolution. The fonts are Pixelify Sans for text and Jacquard 12, a blackletter pixel face, for titles and Extinguished; both come from Google Fonts. The meteor is a small rock wrapped in fire drawn fresh every frame from a heat field, so it flickers and its tail streams and waves behind it; it lights the cave around it. The app icon is the same meteor.
 
 ## Run it
