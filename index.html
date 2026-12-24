@@ -268,9 +268,9 @@ const noteName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
    All public domain or traditional. '_' = the previous syllable carried onto another note. */
 const R = null;
 const SONGS = {
-  scale: [ // the major scale down from the top and back up, sung to lines from the "Dies irae" in W. J. Irons's English (1849)
-    [12,1,'Day'],[11,1,'of'],[9,1,'wrath,'],[7,1,'O'],[5,1,'day'],[4,1,'of'],[2,1,'mourn-'],[0,2,'ing,',1],
-    [2,1,"heav'n"],[4,1,'and'],[5,1,'earth'],[7,1,'in'],[9,1,'ash-'],[11,1,'es'],[12,1,'burn-'],[12,1,'ing!',1],
+  scale: [ // the major scale down from the top and back up, with our own words: they fall and get up with the notes
+    [12,1,'Fall-'],[11,1,'ing'],[9,1,'down'],[7,1,'is'],[5,1,'how'],[4,1,'you'],[2,1,'learn'],[0,2,'it,',1],
+    [2,1,'now'],[4,1,'get'],[5,1,'up'],[7,1,'and'],[9,1,'sing'],[11,1,'it'],[12,1,'bet-'],[12,1,'ter.',1],
   ],
   moses: [ // "Go Down Moses", African-American spiritual (published 1872)
     [-5,1,'When'],[3,1,'Is-'],[3,1,'rael'],[2,1,'was'],[2,1,'in'],[3,1,'E-'],[3,1,'gypt'],[0,2,'land,',1],
