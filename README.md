@@ -13,7 +13,7 @@ The game itself explains nothing: the menu is just the title, the levels and Set
 - **Your range:** the game opens on a screen where you pick your range: deep bass, bass, baritone, tenor, alto or soprano. Each shows the lowest and highest note you'd sing in the songs on show (baritone is C3–D4 for Auld lang syne). Your last pick is highlighted, and **Your voice** in the menu still fine-tunes it a semitone at a time.
 - **Levels:** for now three levels are shown. The first two start unlocked and beating level 2 unlocks level 3:
   1. Auld lang syne
-  2. Auld lang syne 4x (the same song sung four times through at double speed with no break, so about twice as long as level 1)
+  2. Auld lang syne, narrow (the same song at one and a half times the speed, with walls half a semitone either side)
   3. O come, O come, Emmanuel (verse 1 and the refrain)
 
   The other songs are still in the game, just hidden: Do re mi, Holy holy holy, Go down Moses, Drunken sailor, Amazing grace, Scarborough Fair, The Skye boat song, Come Thou fount, The Wellerman, The wild rover and Danny boy. `SHOWN` near the top of the level list in `index.html` picks which songs appear and in what order. `OPEN_FROM_START` sets how many start unlocked.

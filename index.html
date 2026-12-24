@@ -356,15 +356,14 @@ const SONGS = {
   ],
 };
 
-// Auld lang syne sung four times through, with no break: the same cave, four times as long.
-SONGS.auld4 = [].concat(SONGS.auld, SONGS.auld, SONGS.auld, SONGS.auld);
-// The same scale in a cave half as wide: notes a semitone apart no longer share any room, so nothing in between passes.
+// The same songs, faster and in a narrower cave: notes a semitone apart no longer share any room, so nothing in between passes.
 SONGS.scale2 = SONGS.scale;
+SONGS.auld2 = SONGS.auld;
 
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
   { song: 'scale',       name: 'Do re mi',             tempo: 66,  tol: 100 },
-  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 99,  tol: 50, turn: 0.67, scroll: 1.5 },
+  { song: 'scale2',      name: 'Do re mi, narrow',        tempo: 99,  tol: 50, turn: [0.67, 0.67], scroll: 1.5 },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
@@ -374,7 +373,7 @@ const ALL_LEVELS = [
   { song: 'fount',       name: 'Come, Thou fount',        tempo: 84,  tol: 80 },
   { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
   { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75 },
-  { song: 'auld4',       name: 'Auld lang syne 4x',       tempo: 160,  tol: 65, scroll: 2 },
+  { song: 'auld2',       name: 'Auld lang syne, narrow',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5 },
   { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
   { song: 'rover',       name: 'The wild rover',          tempo: 112, tol: 68 },
@@ -383,7 +382,7 @@ const ALL_LEVELS = [
 // Only these songs are shown for now, in this order; the rest are hidden, not deleted.
 // The ?songbook address adds the songs in SONGBOOK_EXTRA after these, all unlocked.
 const SONGBOOK = /[?&]songbook\b/.test(location.search);
-const SHOWN = ['auld', 'auld4', 'emmanuel'];
+const SHOWN = ['auld', 'auld2', 'emmanuel'];
 const SONGBOOK_EXTRA = ['scale', 'scale2', 'holy', 'ode'];
 const LEVELS = SHOWN.concat(SONGBOOK ? SONGBOOK_EXTRA : []).map(k => ALL_LEVELS.find(l => l.song === k));
 const OPEN_FROM_START = SONGBOOK ? LEVELS.length : 2; // levels unlocked without beating the one before
@@ -736,9 +735,10 @@ const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k);
 const lerpB = (a, b, k) => { k = ease(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
 // Give where two notes join: the old note's walls linger into the new note, since the
 // helicopter only gets there after you do (and you a moment after the beat).
-// (a level's `turn` scales both: less room makes the changes stricter)
-const before = n => Math.min(0.16, 0.4 * (n.end - n.start)) * (L.turn ?? 1);
-const after = n => Math.min(0.22, 0.75 * (n.end - n.start)) * (L.turn ?? 1);
+// (a level's `turn` scales the two: less room makes the changes stricter. Big leaps need most of it after the beat,
+// while the meteor catches up)
+const before = n => Math.min(0.16, 0.4 * (n.end - n.start)) * (L.turn?.[0] ?? 1);
+const after = n => Math.min(0.22, 0.75 * (n.end - n.start)) * (L.turn?.[1] ?? 1);
 const release = n => Math.min(0.2, 0.35 * (n.end - n.start));
 function noteIdx(time) { let a = 0, b = starts.length; while (a < b) { const m = (a + b) >> 1; if (starts[m] <= time) a = m + 1; else b = m; } return a - 1; }
 const noteAt = time => { const n = notes[noteIdx(time)]; return n && time < n.end ? n : null; };
@@ -752,7 +752,7 @@ function bandAt(time) {
   if (n && time < n.end) {
     let b = nb(n);
     // a very quick note is a glide between its neighbours: their walls stay open across it
-    if (n.end - n.start < 0.25) { if (joined(pv, n)) b = uni(b, nb(pv)); if (joined(n, nx)) b = uni(b, nb(nx)); }
+    if (n.end - n.start < 0.26) { if (joined(pv, n)) b = uni(b, nb(pv)); if (joined(n, nx)) b = uni(b, nb(nx)); }
     if (joined(pv, n)) { if (time < n.start + after(n)) b = uni(b, nb(pv)); }
     else if (time < n.start + GRACE) b = lerpB(OPEN(), b, (time - (n.start - RAMP)) / (RAMP + GRACE));
     if (joined(n, nx)) { if (time > n.end - before(n)) b = uni(b, nb(nx)); }
