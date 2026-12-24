@@ -1602,8 +1602,7 @@ const THEMES = {
   cave: {
     sky: ['#060407', '#09060a', '#0d080e', '#120b13', '#170e17'],
     top: makeRock, floor: null, // the same rock above and below
-    wall: [C.rust, C.rust], guide: ['#3e2a28', '#8a6a3a'], rung: ['#33262c', '#5e4a44', '#8a7466'],
-    stone: '#120c10', lip: C.edge, ink: ['#4a3c3a', '#a8968a'], arrow: ['#3e302e', '#7a5c4c'],
+    wall: [C.rust, C.rust], guide: ['#3e2a28', '#8a6a3a'],
     back(scroll) { // stars, two ridges of distant rock
       for (const s of STARS) {
         const x = (((s.x * AW - scroll * 0.03) % AW) + AW) % AW | 0;
@@ -1623,8 +1622,7 @@ const THEMES = {
   alps: {
     sky: ['#2c343c', '#38424a', '#465159', '#535f66', '#5c686c'],
     top: makeRock, floor: makePines, layers: makeAlps,
-    wall: [C.rust, '#87935a'], guide: ['#2c373e', '#d09a56'], rung: ['#46525a', '#98a2a2', '#d8d4c4'],
-    stone: '#120c10', lip: '#4a3a38', ink: ['#4a3c3a', '#b8a698'], arrow: ['#3e302e', '#8a6a58'],
+    wall: [C.rust, '#87935a'], guide: ['#2c373e', '#d09a56'],
     back(scroll) {
       for (const [img, f] of LAYERS) { const w = img.width; for (let x = -(Math.round(scroll * f) % w); x < AW; x += w) ac.drawImage(img, x, 0); }
     },
@@ -1642,8 +1640,7 @@ const THEMES = {
   coast: {
     sky: ['#252c2a', '#2c3431', '#343d39', '#3c4641', '#454f49', '#4e5952', '#57625a', '#5f6a61', '#5f6a61', '#58635b'],
     top: makeRock, floor: makeTurf, layers: makeCoast,
-    wall: [C.rust, '#6f8a56'], guide: ['#27322e', '#d09a56'], rung: ['#414c47', '#94a096', '#d8d8c6'],
-    stone: '#120c10', lip: '#4a3a38', ink: ['#4a3c3a', '#b8a698'], arrow: ['#3e302e', '#8a6a58'],
+    wall: [C.rust, '#6f8a56'], guide: ['#27322e', '#d09a56'],
     back(scroll) {
       for (const [img, f, drift] of LAYERS) { const w = img.width, off = Math.round(scroll * f + clock * (drift || 0)) % w; for (let x = -off; x < AW; x += w) ac.drawImage(img, x, 0); }
     },
@@ -1878,7 +1875,6 @@ function draw() {
       for (let c = a; c <= z; c++) { ac.fillRect(c, wallTop[c] - 2, 1, 1); ac.fillRect(c, wallBot[c] + 1, 1, 1); }
     }
     T.weather?.(c0, scroll);
-    drawRunes(c0);
     drawCourse(c0, cur);
   }
   // trail
@@ -1914,7 +1910,7 @@ function draw() {
   if (sk) { ctx.fillStyle = C.void; ctx.fillRect(0, 0, cv.width, cv.height); }
   ctx.drawImage(art, sx * PD, sy * PD, AW * PD, AH * PD);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (mode !== 'menu') { drawSyllables(cur); drawKeys(cur); drawLyrics(cur); drawProgress(); }
+  if (mode !== 'menu') { drawTurns(); drawSyllables(cur); drawKeys(cur); drawLyrics(cur); drawProgress(); }
   if (scraping && mode === 'play') { // a red frame while you scrape a wall
     const b = 6; ctx.fillStyle = 'rgba(200,48,58,.55)';
     ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); ctx.fillRect(0, 0, b, H); ctx.fillRect(W - b, 0, b, H);
@@ -1926,58 +1922,6 @@ function ridge(off, base, amp, color, f) {
     const wx = x + Math.round(off);
     const y = Math.round(base - amp * (Math.sin(wx * f) + 0.5 * Math.sin(wx * f * 2.7 + 1) + 0.25 * Math.sin(wx * f * 6.1 + 2)));
     ac.fillRect(x, y, 2, AH - y);
-  }
-}
-// where the pitch turns: a stone set in the rock says which way and how many keys, and that many
-// rungs climb or drop to the next note, one for each key on the piano at the left
-const RUNE = {
-  up: ['..#..', '.###.', '#####', '..#..', '..#..', '..#..', '..#..'],
-  down: ['..#..', '..#..', '..#..', '..#..', '#####', '.###.', '..#..'],
-  0: ['.###.', '##.##', '##.##', '##.##', '##.##', '##.##', '.###.'],
-  1: ['..##.', '.###.', '..##.', '..##.', '..##.', '..##.', '.####'],
-  2: ['.###.', '##.##', '...##', '..##.', '.##..', '##...', '#####'],
-  3: ['####.', '...##', '...##', '.###.', '...##', '...##', '####.'],
-  4: ['...##', '..###', '.#.##', '##.##', '#####', '...##', '...##'],
-  5: ['#####', '##...', '####.', '...##', '...##', '##.##', '.###.'],
-  6: ['.###.', '##...', '##...', '####.', '##.##', '##.##', '.###.'],
-  7: ['#####', '...##', '...##', '..##.', '..##.', '.##..', '.##..'],
-  8: ['.###.', '##.##', '##.##', '.###.', '##.##', '##.##', '.###.'],
-  9: ['.###.', '##.##', '##.##', '.####', '...##', '...##', '.###.'],
-};
-// the stone's place in art pixels: in the rock on the side you're about to move to, just before the turn
-function runeBox(n, nx) {
-  const d = nx.midi - n.midi, w = 11 + 6 * String(Math.abs(d)).length, h = 11;
-  const x = A(xOf(n.end - before(n, nx))) - w - 1, hh = halfH();
-  let y = d > 0 ? Infinity : -Infinity;
-  for (let k = 0; k <= 4; k++) { // clear of the cave all along its width
-    const b = bandAt(tOfX((x - 1 + (w + 2) * k / 4) * P));
-    y = d > 0 ? Math.min(y, A(yOf(b[1]) - hh)) : Math.max(y, A(yOf(b[0]) + hh));
-  }
-  return { d, x, y: d > 0 ? y - h - 3 : y + 4, w, h };
-}
-function drawRunes(c0) {
-  const now = vt(), T = theme();
-  let next = true; // the first turn still ahead burns
-  for (let i = 0; i + 1 < notes.length; i++) {
-    const n = notes[i], nx = notes[i + 1];
-    if (nx.midi === n.midi) continue;
-    const past = nx.start <= now, lit = !past && next;
-    if (!past) next = false;
-    const rx = A(xOf(nx.start));
-    if (rx < c0 - 4 || A(xOf(n.end)) > AW + 40) continue;
-    const { d, x, y, w, h } = runeBox(n, nx), s = Math.sign(d);
-    for (let k = 1; k <= Math.abs(d); k++) {
-      const ry = A(yOf(n.midi + s * k)), last = k === Math.abs(d);
-      ac.fillStyle = '#0b080c'; ac.fillRect(rx - 6, ry + 1, 6, 1);
-      ac.fillStyle = past ? T.rung[0] : lit ? (last ? C.flame : C.ember) : T.rung[last ? 2 : 1];
-      ac.fillRect(rx - 6, ry, 6, 1);
-    }
-    if (lit) { ac.fillStyle = 'rgba(224,112,42,.12)'; ac.fillRect(x - 2, y - 1, w + 4, h + 2); ac.fillRect(x - 1, y - 2, w + 2, h + 4); }
-    ac.fillStyle = T.stone; ac.fillRect(x + 1, y, w - 2, h); ac.fillRect(x, y + 1, w, h - 2);
-    ac.fillStyle = lit ? C.rust : T.lip; ac.fillRect(x + 1, y + h - 1, w - 2, 1); ac.fillRect(x + w - 1, y + 1, 1, h - 2); // light catches the far lip
-    const ink = { '#': past ? T.ink[0] : lit ? C.flame : T.ink[1] };
-    sprite(RUNE[d > 0 ? 'up' : 'down'], { '#': past ? T.arrow[0] : lit ? C.ember : T.arrow[1] }, x + 2, y + 2);
-    [...String(Math.abs(d))].forEach((c, k) => sprite(RUNE[c], ink, x + 9 + k * 6, y + 2));
   }
 }
 function drawCourse(c0, cur) {
@@ -2050,8 +1994,43 @@ function explode(x, y) {
       c: [C.flame, C.ember, C.emberLo, '#5a4a48', '#2e2628'][k % 5], s: 2 + Math.random() * 5 });
   }
 }
+const wordSize = () => Math.round(Math.max(12, Math.min(16, rowH() * 0.95)));
+// where the pitch turns, how far: a small arrow and the number of keys, afloat in the middle of the turn. The digits are
+// drawn here, 3 wide and 5 tall, because the pixel font's 2, 5 and 8 look alike when they're this small
+const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
+const markDot = () => Math.max(1, Math.round(wordSize() * 0.16 * dpr) / dpr);
+function turnBox(n, nx) {
+  const d = nx.midi - n.midi, size = wordSize(), q = markDot(), w = (5 + 4 * String(Math.abs(d)).length) * q + q / 2, h = 5 * q;
+  let x = joined(n, nx) ? (xOf(n.end - before(n, nx)) + xOf(nx.start + after(nx, n))) / 2 : xOf(nx.start) - w; // after a rest: just ahead of the note
+  const y = yOf((n.midi + nx.midi) / 2), word = yOf(nx.midi) - 5 - size; // the next word's top edge
+  if (d < 0 && nx.lyr && nx.lyr !== '_' && y + h / 2 > word) x = Math.min(x, xOf(nx.start) - w / 2 - 2); // a small step down: keep clear of the word
+  return { d, x: Math.round(x - w / 2), y: Math.round(y), w, h };
+}
+function drawTurns() {
+  const now = vt(), q = markDot();
+  let next = true; // the first turn still ahead is the bright one
+  for (let i = 0; i + 1 < notes.length; i++) {
+    const n = notes[i], nx = notes[i + 1];
+    if (nx.midi === n.midi) continue;
+    const gone = now - nx.start, lit = gone < 0 && next;
+    if (gone < 0) next = false;
+    if (gone > 0.3) continue;
+    const a = xOf(nx.start);
+    if (a < KBW() - 40) continue;
+    if (a > W + 60) break;
+    const { d, x, y } = turnBox(n, nx);
+    const paint = (dx, col) => {
+      ctx.fillStyle = col;
+      for (let k = 0; k < 3; k++) ctx.fillRect(x + dx + (2 - k) * q, y + dx + (d > 0 ? k - 1.5 : 0.5 - k) * q, (2 * k + 1) * q, q); // a stepped arrowhead
+      [...String(Math.abs(d))].forEach((c, k) => { for (let j = 0; j < 15; j++) if (DIGITS[c][j] === '1') ctx.fillRect(x + dx + (6.5 + 4 * k + j % 3) * q, y + dx + ((j / 3 | 0) - 2.5) * q, q, q); });
+    };
+    ctx.globalAlpha = gone > 0 ? 1 - gone / 0.3 : lit ? 1 : 0.6;
+    paint(1, 'rgba(0,0,0,.7)'); paint(0, lit || gone > 0 ? C.flame : C.bone);
+  }
+  ctx.globalAlpha = 1;
+}
 function drawSyllables(cur) {
-  const x0 = KBW(), size = Math.round(Math.max(12, Math.min(16, rowH() * 0.95)));
+  const x0 = KBW(), size = wordSize();
   ctx.font = `500 ${size}px ${PF}`; ctx.textBaseline = 'bottom';
   for (const n of notes) {
     const a = xOf(n.start);
@@ -2214,7 +2193,7 @@ showRange();
   (img.decode ? img.decode() : Promise.resolve()).then(start, start);
 })();
 // ?debug exposes the game state for automated testing
-if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, runeBox, bandY: (x, k) => A(yOf(bandAt(tOfX(x * P))[k]) + (k ? -1 : 1) * halfH()), yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
+if (/[?&]debug\b/.test(location.search)) window.__heli = { measure, turnBox, xOf, yOf, bandAt, noteAt, play, get t() { return t; }, get hm() { return hm; }, get mode() { return mode; }, get notes() { return notes; }, get gems() { return gems; }, get crashes() { return crashes; }, get contact() { return contact; }, get breath() { return breath; }, get hovering() { return hovering; }, hold(v) { holdIn = v; },
   // advance the game by dt seconds with the given pitch (null = silent), without drawing
   draw,
   sim(dt, p) { mouseMidi = p; pitch = p; if (mode === 'play') step(dt); else if (mode === 'crash') { freeze -= dt; if (freeze <= 0) respawn(); } } };
