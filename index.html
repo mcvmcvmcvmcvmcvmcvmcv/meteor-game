@@ -268,9 +268,9 @@ const noteName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
    All public domain or traditional. '_' = the previous syllable carried onto another note. */
 const R = null;
 const SONGS = {
-  scale: [ // the major scale down from the top and back up, sung to the opening of the "Dies irae" (13th-century Latin hymn)
-    [12,1,'Di-'],[11,1,'es'],[9,1,'i-'],[7,1,'rae,'],[5,1,'di-'],[4,1,'es'],[2,1,'il-'],[0,2,'la',1],
-    [2,1,'sol-'],[4,1,'vet'],[5,1,'sae-'],[7,1,'clum'],[9,1,'in'],[11,1,'fa-'],[12,1,'vil-'],[12,1,'la.',1],
+  scale: [ // the major scale down from the top and back up, sung to lines from the "Dies irae" in W. J. Irons's English (1849)
+    [12,1,'Day'],[11,1,'of'],[9,1,'wrath,'],[7,1,'O'],[5,1,'day'],[4,1,'of'],[2,1,'mourn-'],[0,2,'ing,',1],
+    [2,1,"heav'n"],[4,1,'and'],[5,1,'earth'],[7,1,'in'],[9,1,'ash-'],[11,1,'es'],[12,1,'burn-'],[12,1,'ing!',1],
   ],
   moses: [ // "Go Down Moses", African-American spiritual (published 1872)
     [-5,1,'When'],[3,1,'Is-'],[3,1,'rael'],[2,1,'was'],[2,1,'in'],[3,1,'E-'],[3,1,'gypt'],[0,2,'land,',1],
@@ -472,8 +472,8 @@ SONGS.auld2 = SONGS.auld;
 
 /* ---------- levels, easiest first: harder melodies, faster tempo, narrower cave ---------- */
 const ALL_LEVELS = [
-  { song: 'scale',       name: 'Major',                tempo: 66,  tol: 100, theme: 'alps' },
-  { song: 'scale2',      name: 'Major, narrow',           tempo: 99,  tol: 50, turn: [0.67, 0.67], scroll: 1.5, theme: 'alps' },
+  { song: 'scale',       name: 'Tutorial',             tempo: 66,  tol: 100, theme: 'alps' },
+  { song: 'scale2',      name: 'Tutorial, narrow',        tempo: 99,  tol: 50, turn: [0.67, 0.67], scroll: 1.5, theme: 'alps' },
   { song: 'ode',         name: 'Ode to joy',              tempo: 112, tol: 96 },
   { song: 'moses',       name: 'Go down, Moses',          tempo: 84,  tol: 95 },
   { song: 'sailor',      name: 'Drunken sailor',          tempo: 84,  tol: 92 },
