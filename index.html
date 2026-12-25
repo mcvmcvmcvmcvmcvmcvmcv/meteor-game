@@ -1977,8 +1977,10 @@ function makeBraes() {
     }
     for (let i = 0; i < 3 + s; i++) { const k = (clock * (0.16 + 0.03 * (i % 3)) + i * 0.37) % 1; ac.fillStyle = k < 0.35 ? C.flame : k < 0.7 ? C.ember : C.emberLo; ac.fillRect(Math.round(x + k * k * s * 7 + 2 * Math.sin(clock * 2 + i * 2)), Math.round(y - s * 2 - k * s * 9), 1, 1); }
   };
-  const tops = [104, 262, 490].map(x => [x, bens(FRONT, x)[0]]);
+  // the hill fires are on the shoulders of the ridges, against the sky: on the very tops they'd look like volcanoes
+  const tops = [190, 334, 398].map(x => [x, bens(BACK, x)[0]]);
   const far = layer((g, put) => {
+    for (const [x, y] of tops) glow(g, x, y - 3, 17); // behind the hills, so it only lights the sky
     for (const [list, face, shade, snow, dim] of [[BACK, '#42303e', '#3a2b39', '#7a6572', '#5b4756'], [FRONT, '#2f2430', '#281f2b', '#5d4a58', '#43333f']])
       for (let x = 0; x < T; x++) {
         const [y, side] = bens(list, x); if (y > loch) continue;
@@ -1987,13 +1989,20 @@ function makeBraes() {
         const deep = (AH * (list === BACK ? 0.45 : 0.53) - y) * 0.55 + 3 * Math.sin(x * 0.4); // snow on the tops, running down the gullies
         for (let q = y; q < y + deep; q++) if (hash(((x + (lit ? q : -q) * 0.6) >> 1) + 90) % 5 > (q - y) / deep * 4) put(x, q, 1, 1, lit ? snow : dim);
       }
+    for (const [x, y] of tops) { // a little firelight on the slope around each, and level ground to stand on
+      for (let i = -15; i <= 15; i++) {
+        const X = (x + i + T) % T, y0 = bens(BACK, X)[0], front = Math.min(loch, bens(FRONT, X)[0]);
+        for (let q = y0; q < Math.min(y0 + 12, front); q++) { const k = 1 - Math.hypot(i, (q - y) * 1.3) / 15; if (k * 0.9 > BAYER[(q & 3) * 4 + (X & 3)]) put(X, q, 1, 1, k > 0.6 ? '#8a5144' : '#66433f'); }
+      }
+      for (let i = -2; i <= 2; i++) put(x + i, y, 1, Math.max(1, bens(BACK, x + i)[0] - y + 2), '#4a3238');
+    }
     // the loch holds what light is left
     put(0, loch, T, AH, '#38292f'); put(0, loch, T, 1, '#664540');
     for (let i = 0; i < 300; i++) { const q = loch + 2 + hash(i) % Math.max(1, Math.round(AH * 0.16)); put(hash(i + 400) % T, q, 4 + hash(i + 9) % (5 + (q - loch >> 1)), 1, ['#55393a', '#6b4540', '#2c2129'][hash(i + 5) % 3]); }
-    for (const [x, y] of tops) { put(x - 4, y, 9, 2, '#1a1218'); glow(g, x, y - 4, 26); }
+    
   });
   const farLive = x0 => { for (const [x, y] of tops) {
-    fire(x0 + x, y, 3);
+    fire(x0 + x, y, 2);
     for (let j = 0; j < 9; j++) { const w = 1 + hash(step() * 3 + j * 5 + x) % 4; ac.fillStyle = j < 3 ? C.ember : j < 6 ? C.emberLo : '#6a3828'; ac.fillRect(x0 + x - (w >> 1) + hash((step() >> 1) + j * 11) % 3 - 1, loch + 2 + j * 2, w, 1); } // its light on the water
   } };
   const brae = x => AH * 0.775 - wave(x, [[1, AH * .05, 4.4], [2, AH * .03, 1.2], [5, AH * .007, 2]]);
