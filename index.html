@@ -79,10 +79,12 @@ h1 b{color:var(--note);font-weight:400}
 .lvl{border-width:2px;width:100%;height:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;padding:12px 14px;border-radius:0;background:rgba(23,17,22,.94)}
 .lvl .num{grid-row:span 2;width:40px;height:40px;border-radius:0;display:grid;place-items:center;font-weight:800;background:#2a2026;color:var(--hit)}
 .lvl .nm{font-weight:800;line-height:1.15}
-.lvl .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim)}
+.lvl .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);white-space:nowrap}
+.lvl .tally{grid-column:1/-1;margin-top:5px}
 .lvl .deaths{color:#c8303a;font-variant-numeric:tabular-nums}
 #card p.dim{color:var(--dim);font-size:14px}
-.lvl .stars{color:var(--hit);letter-spacing:1px}
+.lvl .stars,.lvl .pct{color:var(--hit)}
+.lvl .stars{letter-spacing:1px}
 .lvl .stars .off{color:#3a2c30}
 .lvl.done .num{background:var(--hit);color:#1a0c06}
 .lvl:hover{border-color:var(--note)}
@@ -559,6 +561,7 @@ function unlocking(act) {
   return LEVELS.filter((_, i) => !had[i] && unlocked(i)).map(L => L.name);
 }
 const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
+const tally = n => n < 1e4 ? n : `${Math.floor(n / 100) / 10}k`; // long counts shortened, so they always fit the card
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map((L, i) => {
     if (!unlocked(i)) return '';
@@ -566,8 +569,8 @@ function renderLevels() {
     return `<li><button class="lvl${p ? ' done' : ''}" type="button" data-i="${i}">
       <span class="num">${i + 1}</span><span class="nm">${L.name}</span>
       <span class="meta"><span title="Difficulty">${'●'.repeat(d)}${'○'.repeat(5 - d)}</span>
-      ${st && st.attempts ? `<span class="deaths" title="Deaths and attempts">☠ ${st.deaths} · ${st.attempts} tr${st.attempts === 1 ? 'y' : 'ies'}</span>` : ''}
-      <span class="stars">${p ? `${p.pct}% ` : ''}${starHtml(p ? p.stars : 0)}</span></span></button></li>`;
+      <span class="stars">${starHtml(p ? p.stars : 0)}</span></span>
+      ${st && st.attempts || p ? `<span class="meta tally"><span class="deaths" title="Deaths and attempts">${st && st.attempts ? `☠ ${tally(st.deaths)} · ${tally(st.attempts)} tr${st.attempts === 1 ? 'y' : 'ies'}` : ''}</span>${p ? `<span class="pct">${p.pct}%</span>` : ''}</span>` : ''}</button></li>`;
   }).join('');
 }
 $('levels').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b) play(+b.dataset.i); });
