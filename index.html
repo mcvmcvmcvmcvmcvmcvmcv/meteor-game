@@ -486,8 +486,8 @@ const ALL_LEVELS = [
   { song: 'skye',        name: 'The Skye boat song',      tempo: 88 , tol: 84 },
   { song: 'fount',       name: 'Come, Thou fount',        tempo: 84,  tol: 80 },
   { song: 'wellerman',   name: 'The Wellerman',           tempo: 112, tol: 78 },
-  { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75, theme: 'ashes' },
-  { song: 'auld2',       name: 'Auld lang syne, hard',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5, theme: 'ashes' },
+  { song: 'auld',        name: 'Auld lang syne',          tempo: 80,  tol: 75, theme: 'braes' },
+  { song: 'auld2',       name: 'Auld lang syne, hard',  tempo: 120, tol: 50, turn: [0.35, 0.9], scroll: 1.5, theme: 'braes' },
   { song: 'emmanuel',    name: 'O come, O come, Emmanuel', tempo: 80,  tol: 72 },
   { song: 'liverpool',   name: 'The leaving of Liverpool', tempo: 84, tol: 60, step: [0.5, 0.45], theme: 'coast' },
   { song: 'holy',        name: 'Holy, holy, holy',        tempo: 84,  tol: 72 },
@@ -1710,14 +1710,25 @@ const THEMES = {
       if ((hash(wc) & 15) === 0) { ac.fillStyle = C.edge; ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1)); } // drips
     },
   },
-  // the cave opens on a burnt-out night: jagged black mountains, and embers coming down like snow
-  ashes: {
-    sky: ['#140d0f', '#1b1113', '#241517', '#2f1a1b', '#3a201f', '#462722', '#512d25', '#5a3228', '#5c3429', '#502d25'],
-    top: makeRock, floor: null, layers: makeAshes,
-    wall: [C.rust, C.rust], guide: ['#150b0d', '#d09a56'],
-    back: drawLayers,
+  // Auld lang syne: the last light of the old year over the Highlands, with the Hogmanay fires lit on the hills
+  braes: {
+    sky: ['#10121b', '#161826', '#1f1e2e', '#2d2536', '#402d3a', '#553639', '#693f38', '#774a37', '#774a37', '#6a4236'],
+    top: makeRock, floor: makeHeath, layers: makeBraes,
+    wall: [C.rust, '#a06a58'], guide: ['#150b0d', '#d09a56'],
+    back(scroll) {
+      for (const s of STARS) if (s.y < 0.42) { // only where the sky is still dark
+        const x = (((s.x * AW - scroll * 0.02) % AW) + AW) % AW | 0;
+        ac.fillStyle = Math.sin(clock * (1 + s.b) + s.p) > 0.5 ? '#8a8494' : '#4a4658'; ac.fillRect(x, s.y * AH | 0, 1, 1);
+      }
+      drawLayers(scroll);
+    },
     edge(c, wc, yt, yb, pt, pb) {
-      THEMES.cave.edge(c, wc, yt, yb, pt, pb);
+      ac.fillStyle = C.edge; ac.fillRect(c, Math.min(yt, pt) - 1, 1, Math.abs(yt - pt) + 1);
+      if ((hash(wc) & 15) === 0) ac.fillRect(c, yt, 1, 1 + (hash(wc + 3) & 1));
+      ac.fillStyle = '#17110f'; ac.fillRect(c, yb + 1, 1, 5 + (hash(wc >> 1) & 1)); // peat under the heather
+      ac.fillStyle = '#3d2838'; ac.fillRect(c, yb + 1, 1, 1 + hash(wc) % 3);
+      ac.fillStyle = Math.abs(yb - pb) > 2 ? '#5c4a4a' : '#6e4d5c'; ac.fillRect(c, Math.min(yb, pb), 1, Math.abs(yb - pb) + 1);
+      if ((hash(wc) & 3) === 0) { ac.fillStyle = hash(wc + 7) % 3 ? '#573a4c' : '#8d7f8a'; ac.fillRect(c, yb - 1, 1, 1); } // sprigs, some with frost on
       if (hash(wc) % 43 === 0) { ac.fillStyle = Math.sin(clock * 1.7 + wc) > 0 ? C.ember : C.emberLo; ac.fillRect(c, yb + 1, 1, 1); } // embers that landed and are still going
     },
     weather: embers,
@@ -1757,8 +1768,8 @@ const THEMES = {
 };
 const theme = () => THEMES[mode !== 'menu' && L?.theme || 'cave'];
 let LAYERS = null, FLOOR = null, painted = null; // the theme the tiles below were made for
-function drawLayers(scroll) { // each: its picture, how fast it passes, how fast it drifts by itself
-  for (const [img, f, drift] of LAYERS) { const w = img.width, off = Math.round(scroll * f + clock * (drift || 0)) % w; for (let x = -off; x < AW; x += w) ac.drawImage(img, x, 0); }
+function drawLayers(scroll) { // each: its picture, how fast it passes, how fast it drifts by itself, and anything in it that moves
+  for (const [img, f, drift, live] of LAYERS) { const w = img.width, off = Math.round(scroll * f + clock * (drift || 0)) % w; for (let x = -off; x < AW; x += w) { ac.drawImage(img, x, 0); live?.(x); } }
 }
 
 // a square tile whose edges join up; `put` wraps round them
@@ -1928,33 +1939,108 @@ function makeCoast() {
   });
   return [[far, 0.04], [bank(AH * 0.61, AH * 0.09, 1, 'rgba(118,132,122,.16)'), 0.07, 2.2], [mid, 0.13], [bank(AH * 0.83, AH * 0.07, 77, 'rgba(104,120,110,.13)'), 0.2, 4], [near, 0.28]];
 }
-// range behind range of bare, jagged mountains, blacker the nearer they are
-function makeAshes() {
-  const T = VIEW;
-  // each peak: where, how high its tip is (of the screen), how steep its left and right sides. Crags and needles break
-  // out of the slopes at random, each steeper than the mountain it stands on
-  const range = (peaks, S, hi, crags, tall) => layer((g, put) => {
-    const all = [];
-    for (const [px, tip, l, r] of peaks) {
-      all.push([px, AH * tip, l, r]);
-      for (let i = 0; i < crags; i++) {
-        const h = hash(px * 31 + i * 7 + crags), side = i & 1 ? 1 : -1, away = 5 + (h % 44), rise = 3 + (h >>> 7) % tall;
-        all.push([px + side * away, AH * tip + away * (side < 0 ? l : r) - rise, 1.6 + (h >>> 12) % 20 / 8, 1.6 + (h >>> 17) % 20 / 8]);
-      }
-    }
-    for (let x = 0; x < T; x++) {
-      let y = AH, lit = false;
-      for (const [px, tip, l, r] of all) for (const off of [-T, 0, T]) { const d = x - px - off, v = tip + Math.abs(d) * (d < 0 ? l : r); if (v < y) { y = v; lit = d < 0; } }
-      y = Math.round(y + (hash(x >> 1) % 3)); // and a rough edge to all of it
-      put(x, y, 1, AH - y, S);
-      if (lit) put(x, y, 1, 2 + (hash(x) & 1), hi); // the glow catches one side
-      for (let q = y + 6; q < y + AH * 0.2; q += 5) if (hash((x + (lit ? q >> 1 : -(q >> 1))) * 3 + 7) % 13 === 0) put(x, q, 1, 3, hi); // gullies
+// heather and dead bracken, in clumps
+function makeHeath() {
+  return tile(128, '#130e12', (put, rnd, S) => {
+    for (let i = 0; i < 460; i++) {
+      const x = Math.floor(rnd() * S), foot = Math.floor(i / 460 * S) + 6;
+      const [lo, mid, hi] = [['#1a1219', '#261a25', '#3e2839'], ['#1b1415', '#281d1c', '#3b2b26'], ['#17131b', '#211b27', '#33293a']][Math.floor(rnd() * 3)];
+      for (let b = -4; b <= 4; b++) { const h = 3 + Math.floor(rnd() * 3) - (Math.abs(b) >> 1); if (h < 1) continue; const X = (x + b + S) % S, y = (foot - h + S) % S; put(X, y, 1, h, b < 0 ? mid : lo); if (b < 2 && rnd() < 0.45) put(X, y, 1, 1, hi); }
     }
   });
-  const far = range([[24, .42, 1.1, 1.3], [96, .33, 1.5, 1.2], [170, .46, 1, 1.1], [236, .27, 1.6, 1.4], [318, .39, 1.2, 1.5], [392, .47, .9, 1.2], [462, .34, 1.4, 1.3]], '#3a201f', '#4a2b26', 8, 15);
-  const mid = range([[52, .55, 1.2, 1], [146, .47, 1.5, 1.3], [222, .62, .9, 1.1], [300, .50, 1.3, 1.6], [388, .60, 1, .9], [470, .52, 1.4, 1.2]], '#221314', '#311c1b', 8, 17);
-  const near = range([[20, .78, .8, .7], [122, .71, 1, .8], [214, .80, .7, .9], [330, .73, .9, 1], [436, .79, .8, .7]], '#0f090b', '#1b1012', 7, 13);
-  return [[far, 0.04], [bank(AH * 0.66, AH * 0.12, 5, 'rgba(120,62,46,.13)'), 0.07, 1.6], [mid, 0.13], [bank(AH * 0.82, AH * 0.08, 41, 'rgba(96,50,42,.12)'), 0.2, 3], [near, 0.28]];
+}
+// Hogmanay, far to near: snow-dusted bens with fires on their tops, over a loch; braes with a burn, a cottage and
+// torches going up to the fire; and two old pines side by side ("we twa hae run about the braes")
+function makeBraes() {
+  const T = VIEW, loch = Math.round(AH * 0.66), step = () => Math.floor(clock * 9);
+  const apart = (x, p) => { const d = (((x - p) % T) + T) % T; return d > T / 2 ? d - T : d; };
+  // long, rounded hills: where, how high (of the screen), how far each side runs out
+  const bens = (list, x) => {
+    let y = loch + 1, side = 0;
+    for (const [px, top, l, w] of list) {
+      const d = apart(x, px), k = Math.abs(d) / (d < 0 ? l : w); if (k >= 1) continue;
+      const v = loch + 1 - (loch - AH * top) * ((1 - k ** 1.7) ** 1.35 + 0.05 * Math.sin(k * 11 + px) * (1 - k)); // a broad back, and a shoulder or two
+      if (v < y) { y = v; side = d; }
+    }
+    return [Math.round(y + 0.9 * Math.sin(x * Math.PI * 2 * 21 / T) + 0.7 * Math.sin(x * Math.PI * 2 * 47 / T)), side];
+  };
+  const BACK = [[26, .36, 120, 96], [152, .29, 92, 170], [318, .37, 130, 90], [430, .31, 150, 88]], FRONT = [[104, .47, 140, 86], [262, .44, 84, 150], [398, .53, 100, 70], [490, .47, 110, 96]];
+  const glow = (g, x, y, r) => { // fades out in a dither, so it has no edge
+    y = Math.round(y); g.fillStyle = 'rgba(232,120,48,.13)';
+    for (let q = -r; q <= r; q++) for (let c = -r; c <= r; c++) { const k = 1 - Math.sqrt(q * q + c * c) / r, X = (x + c + T) % T; if (k > 0 && k * 1.1 > BAYER[((y + q) & 3) * 4 + (X & 3)]) g.fillRect(X, y + q, 1, 1); if (k > 0.55 && (k - 0.55) * 2 > BAYER[((y + q) & 3) * 4 + ((X + 2) & 3)]) g.fillRect(X, y + q, 1, 1); }
+  };
+  const fire = (x, y, s) => { // a few licks of flame, and sparks going up from it on the wind
+    if (x < -s * 9 || x > AW + s) return;
+    for (let i = -s; i <= s; i++) {
+      const h = Math.round((s * 2.2 - Math.abs(i) * 1.5) * (0.65 + (hash(step() * 31 + i * 7 + x) % 60) / 100)); if (h < 1) continue;
+      ac.fillStyle = C.ember; ac.fillRect(x + i, y - h, 1, h); if (Math.abs(i) < s) { ac.fillStyle = C.flame; ac.fillRect(x + i, y - (h >> 1), 1, h >> 1); }
+    }
+    for (let i = 0; i < 3 + s; i++) { const k = (clock * (0.16 + 0.03 * (i % 3)) + i * 0.37) % 1; ac.fillStyle = k < 0.35 ? C.flame : k < 0.7 ? C.ember : C.emberLo; ac.fillRect(Math.round(x + k * k * s * 7 + 2 * Math.sin(clock * 2 + i * 2)), Math.round(y - s * 2 - k * s * 9), 1, 1); }
+  };
+  const tops = [104, 262, 490].map(x => [x, bens(FRONT, x)[0]]);
+  const far = layer((g, put) => {
+    for (const [list, face, shade, snow, dim] of [[BACK, '#42303e', '#3a2b39', '#7a6572', '#5b4756'], [FRONT, '#2f2430', '#281f2b', '#5d4a58', '#43333f']])
+      for (let x = 0; x < T; x++) {
+        const [y, side] = bens(list, x); if (y > loch) continue;
+        const lit = side < 0; put(x, y, 1, loch - y, shade);
+        for (let q = y, low = y + (loch - y) * 0.5; q < loch; q++) if (BAYER[(q & 3) * 4 + (x & 3)] > (q - low) / (loch - y) * 2.6 && side < 4 * Math.sin(q * 0.19 + list.length) + 3 * Math.sin(q * 0.5) - (q - y) * 0.25) put(x, q, 1, 1, face); // the light side ends along a crooked spur
+        const deep = (AH * (list === BACK ? 0.45 : 0.53) - y) * 0.55 + 3 * Math.sin(x * 0.4); // snow on the tops, running down the gullies
+        for (let q = y; q < y + deep; q++) if (hash(((x + (lit ? q : -q) * 0.6) >> 1) + 90) % 5 > (q - y) / deep * 4) put(x, q, 1, 1, lit ? snow : dim);
+      }
+    // the loch holds what light is left
+    put(0, loch, T, AH, '#38292f'); put(0, loch, T, 1, '#664540');
+    for (let i = 0; i < 300; i++) { const q = loch + 2 + hash(i) % Math.max(1, Math.round(AH * 0.16)); put(hash(i + 400) % T, q, 4 + hash(i + 9) % (5 + (q - loch >> 1)), 1, ['#55393a', '#6b4540', '#2c2129'][hash(i + 5) % 3]); }
+    for (const [x, y] of tops) { put(x - 4, y, 9, 2, '#1a1218'); glow(g, x, y - 4, 26); }
+  });
+  const farLive = x0 => { for (const [x, y] of tops) {
+    fire(x0 + x, y, 3);
+    for (let j = 0; j < 9; j++) { const w = 1 + hash(step() * 3 + j * 5 + x) % 4; ac.fillStyle = j < 3 ? C.ember : j < 6 ? C.emberLo : '#6a3828'; ac.fillRect(x0 + x - (w >> 1) + hash((step() >> 1) + j * 11) % 3 - 1, loch + 2 + j * 2, w, 1); } // its light on the water
+  } };
+  const brae = x => AH * 0.775 - wave(x, [[1, AH * .05, 4.4], [2, AH * .03, 1.2], [5, AH * .007, 2]]);
+  const home = 372, pyre = 236, trod = x => Math.round(brae(x)) + Math.round(7 * Math.sin(Math.PI * Math.max(0, Math.min(1, (x - pyre) / (home - 14 - pyre))))); // the way up from the cottage to the fire
+  const mid = layer((g, put) => {
+    for (let x = 0; x < T; x++) {
+      const y = Math.round(brae(x)); put(x, y, 1, AH, '#1f1720'); put(x, y, 1, 1, '#4a3440');
+      for (let q = y + 2; q < AH; q += 2) { const h = hash((x >> 1) * 13 + q * 7); if (h % 6 === 0) put(x, q, 1, 1, h & 64 ? '#33222f' : '#2a1f25'); }
+      if (hash(x) % 4 === 0) put(x, y - 1, 1, 1, '#33242e');
+    }
+    for (let x = pyre; x < home - 10; x++) put(x, trod(x) + 1, 1, 1, '#33262a');
+    for (let q = Math.round(brae(96)), x = 96; q < AH; q++) { // the burn, wider as it comes down
+      const d = q - brae(96); x = 96 + Math.round(9 * Math.sin(d * 0.16) + d * 0.35); const w = 1 + Math.floor(d / 9);
+      put(x, q, w, 1, '#6b4742'); if (hash(q) % 3 === 0) put(x + hash(q + 1) % w, q, 1, 1, '#b87a58');
+    }
+    const cy = Math.round(brae(home)) + 4, W2 = 13; // the cottage: low walls, a thatched roof, a chimney at each end
+    glow(g, home, cy - 4, 20);
+    put(home - W2, cy - 7, W2 * 2, 8, '#6a5656'); put(home - W2, cy - 7, W2 * 2, 1, '#2f2329'); put(home - W2, cy - 1, W2 * 2, 2, '#4a3a3e');
+    for (let j = 0; j < 7; j++) put(home - W2 - 1 + j, cy - 14 + 6 - j + 1, W2 * 2 + 2 - j * 2, 1, j === 6 ? '#7a6168' : j & 1 ? '#241a20' : '#2b2026');
+    for (const x of [home - 9, home + 6]) put(x, cy - 17, 3, 5, '#5a474a');
+    for (const x of [home - 8, home + 5]) { put(x, cy - 5, 2, 2, C.flame); put(x, cy - 3, 2, 1, C.ember); } put(home - 2, cy - 5, 3, 6, '#1c1419');
+    for (let j = 0; j < 26; j++) { g.fillStyle = `rgba(150,124,128,${(0.26 - j * 0.009).toFixed(3)})`; g.fillRect(home + 7 + Math.round(j * j * 0.022 + 1.4 * Math.sin(j * 0.5)), cy - 18 - j, 2 + (j >> 3), 1); } // peat smoke
+    put(pyre - 6, Math.round(brae(pyre)) - 1, 13, 3, '#120c10'); glow(g, pyre, brae(pyre) - 6, 34);
+  });
+  const midLive = x0 => {
+    fire(x0 + pyre, Math.round(brae(pyre)), 5);
+    const way = home - 16 - pyre;
+    for (let i = 0; i < 9; i++) { // torches, going up to it
+      const k = (((clock * 2.4 - i * 7 - (i % 3)) % (way + 70)) + way + 70) % (way + 70); if (k > way - 7) continue;
+      const x = Math.round(home - 16 - k), y = trod(x);
+      ac.fillStyle = '#120c10'; ac.fillRect(x0 + x, y - 3, 1, 4); ac.fillStyle = hash(step() + i * 17) % 3 ? C.flame : C.ember; ac.fillRect(x0 + x, y - 5, 1, 2);
+    }
+  };
+  const near = layer((g, put) => {
+    const S = '#0f0b10', y = x => AH * 0.9 - wave(x, [[2, AH * .025, 5], [3, AH * .02, 0.7], [8, AH * .006, 1]]);
+    for (let x = 0; x < T; x++) { put(x, y(x), 1, AH, S); put(x, y(x), 1, 1, '#241a22'); if (hash(x) % 3) put(x, y(x) - 1 - (hash(x + 3) & 1), 1, 2, S); }
+    for (const [tx, h, lean, w] of [[132, 54, 5, 11], [172, 43, -5, 10]]) { // Scots pines: bare trunks, and flat dark crowns
+      const f = Math.round(y(tx)) + 3, at = j => tx + Math.round(lean * Math.sin(j / h * 1.8));
+      for (let j = 0; j < h; j++) put(at(j), f - j, j < 5 ? 4 : j < h * 0.6 ? 3 : 2, 1, S);
+      for (const [up, dx, ww, t] of [[1, 0, w * .6, 8], [.9, -w * .5, w * .6, 7], [.84, w * .55, w * .6, 7], [.68, -w * .8 * Math.sign(lean), w * .4, 4]]) {
+        const cx = at(h * up) + Math.round(dx), cy = f - Math.round(h * up);
+        for (let i = -Math.round(ww); i <= ww; i++) { const e = Math.sqrt(1 - (i / (ww + 1)) ** 2); put(cx + i, cy - Math.round(t * e) + (hash(i + tx) % 2), 1, Math.round(t * e * 1.35) + 1, S); }
+        for (let k = 0; k < 8; k++) put(Math.round(at(h * (up - .12)) + (cx - at(h * (up - .12))) * k / 8), Math.round(f - h * (up - .12) + (cy - f + h * (up - .12)) * k / 8), 1, 2, S);
+      }
+    }
+  });
+  return [[far, 0.04, 0, farLive], [bank(AH * 0.70, AH * 0.05, 5, 'rgba(150,104,96,.10)'), 0.07, 1.6], [mid, 0.13, 0, midLive], [near, 0.28]];
 }
 // embers coming down slowly, swaying, some nearly out
 function embers(c0, scroll) {

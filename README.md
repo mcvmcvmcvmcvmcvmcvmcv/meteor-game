@@ -66,7 +66,7 @@ Every song is public domain or traditional. The melodies were checked against pu
 
 Each level can have its own theme (`THEMES` in `index.html`, picked by a level's `theme`); without one it's the cave. A theme changes only how a level looks, never its walls or timing.
 
-- **Auld lang syne** (both versions) is still the cave, but it opens on a burnt-out night: range behind range of jagged black mountains against a smouldering sky, and embers falling through the open air.
+- **Auld lang syne** (both versions) is Hogmanay in the Highlands, at the last light of the old year. Bonfires burn on snow-dusted hills above a loch, torches climb the braes from a cottage by the burn, and two old pines stand together, for the song's "we twa hae run about the braes". The falling embers come from the fires.
 - **Tutorial** (both versions) crosses an Alpine pass on a grey, rainy day, under an overhang of cave rock and over a slope of pines, with snowy peaks, wooded hills and the silhouette of a ruined castle behind.
 - **The leaving of Liverpool** follows the west coast of Ireland in a drizzle, under cave rock and over wet grass, with sea cliffs, walled fields, the silhouettes of a ruined abbey and its round tower, standing stones, wind-bent hawthorns and a tall ship on the horizon.
 
